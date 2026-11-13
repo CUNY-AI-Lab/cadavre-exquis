@@ -11,7 +11,7 @@ updates counts, and commits. Keep it honest — no checkbox ticked without evide
 
 ## Current Worker destination
 
-### Compact interface and restored introduction — 2026-11-13 (local, not deployed)
+### Compact interface and approved introduction — 2026-11-13 (deployed `0499e58`)
 
 - Applied the complete user-supplied introduction verbatim as one full-width paragraph, ending “a close reading of its recorded contents.” Removed the separate How to play block. The solo toggle and dialog title now say “Menu.”
 - Begin and Play solo share one action row; Play solo remains available after revealing. Setup uses four desktop columns and a full-width model picker above three fields on phones. Controls retain 44px minimum targets, and the full revealed poem remains unclipped.
@@ -19,7 +19,7 @@ updates counts, and commits. Keep it honest — no checkbox ticked without evide
 - Removed the implicit local Exquisite Corpse model/endpoint from both pages. Unconfigured shared previews show no selected model; Play solo opens the hosted game with its default model and settings. Opening an unconfigured solo file directly redirects to hosted `/play/`. Explicit endpoint/model pairs remain available; the Worker-supplied DeepSeek V4.1 Flash default is unchanged. Unconfigured previews preserve saved drafts without resuming them.
 - Local Chromium checks at 1280, 390 and 320px cover begin, submit, model reply, refresh/resume, reveal/cancel, reveal/confirm, reading, editing and play again. Begin and Play solo share a row at every width; no overflow or console errors. Earlier Solo and wall checks also pass at 1280/390px. Scripted replies and wall fixtures were used; no live inference or signed-in saves were tested.
 - Validation: 57 page/core tests, 7 Python proxy tests and 40 Worker tests pass (104 total), along with the asset build, generated types and TypeScript. Earlier raw-file checks verified explicit local selections and draft preservation. Current regression checks cover the hosted solo fallback, partial configs, explicit local pairs and hosted defaults; no new browser check of the fallback was run.
-- Candidate branch: `dev/cadavre-compact`, based on verified live source `a308095`. Exact test receipts, screenshots, before/after copy and patch: `~/.local/share/cail-change-records/2026-11-12-cadavre-compact/`. The user explicitly requested approval before deployment. Not pushed or deployed.
+- Candidate branch: `dev/cadavre-compact`, based on verified live source `a308095`. Exact test receipts, screenshots, before/after copy and patch: `~/.local/share/cail-change-records/2026-11-12-cadavre-compact/`. The user approved deployment. Source `0499e58` deployed as Worker version `e47942c3-d2c8-4afa-ae3d-f7b7570c8fa1` at 09:44 EST on November 13, with rollback `62aa68b6-0dae-4d9f-b7d1-f3643664e890`. Live health and served assets match; browser checks confirm the exact paragraph, compact action row, Menu label and automatic solo readiness with DeepSeek V4.1 Flash. No Git push, model submission or account write during release verification.
 
 ### Ten selectable registry models — 2026-11-12
 
