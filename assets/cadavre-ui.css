@@ -55,7 +55,6 @@ body[data-surface=shared] .table-actions .primary { flex:0 0 auto; width:auto; }
 body[data-surface=shared] .setting-field { min-width:0; }
 body[data-surface=shared] select { max-width:100%; border-radius:0; }
 body[data-surface=shared] .solo { margin-top:20px; padding-top:16px; border-top:1px solid var(--crease-soft); justify-content:flex-start; gap:8px 12px; }
-body[data-surface=shared] .solo p { font-size:1rem; color:var(--dim); }
 body[data-surface=shared] .wall { margin-top:24px; padding-top:20px; }
 body[data-surface=shared] footer { margin-top:24px; padding-top:12px; }
 .reading,#reading { font-family:var(--suite-font); font-size:1.0625rem; line-height:1.65; }

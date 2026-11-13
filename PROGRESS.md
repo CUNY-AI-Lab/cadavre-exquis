@@ -14,8 +14,8 @@ updates counts, and commits. Keep it honest — no checkbox ticked without evide
 ### Compact shared interface — 2026-11-12 (local, not deployed)
 
 - Replaced the opening paragraph and repeated instructions with two sentences. Removed the epigraph and redundant field hints; shortened setup, turn, reveal and pin labels while retaining model attribution.
-- Setup controls share a row on desktop and use a full-width model picker above three compact fields on phones. The solo link has one short explanation. Controls retain 44px minimum targets.
-- Local Chromium checks at 1280, 390 and 320px cover begin, submit, model reply, refresh/resume, reveal/cancel, reveal/confirm, close reading and play again. Scripted model replies and wall data were used; no live inference or signed-in saves were tested. Setup text counts, including model options, fell from 279 to 75 words; Begin is visible without scrolling at all three widths.
+- Setup controls share a row on desktop and use a full-width model picker above three compact fields on phones. Solo is a single link, with no explanatory sentence. Controls retain 44px minimum targets.
+- Local Chromium checks at 1280, 390 and 320px cover begin, submit, model reply, refresh/resume, reveal/cancel, reveal/confirm, close reading and play again. Scripted model replies and wall data were used; no live inference or signed-in saves were tested. Setup text counts, including model options, fell from 279 to 70 words; Begin is visible without scrolling at all three widths.
 - All 47 page/core, 7 Python proxy and 40 Worker tests pass, along with asset build, generated types, TypeScript and the deployment dry run. Existing copy assertions were updated. Corpus, training, model routing and storage code are unchanged.
 - Candidate branch: `dev/cadavre-compact`, based on the verified live release `a308095`. Screenshots, before/after copy, patch and checks: `~/.local/share/cail-change-records/2026-11-12-cadavre-compact/`. Not pushed or deployed.
 
