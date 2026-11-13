@@ -20,7 +20,7 @@ test("the open sheet warms a verified route before accepting a first turn", () =
 test("the open sheet is flush left in a centred column, with an accessible poem menu", () => {
   assert.match(html, /main\{ width:min\(var\(--measure\), 100%\); margin:auto; text-align:left; \}/);
   assert.match(html, /main\.revealed\{[^}]*grid-template-columns:minmax\(0,1fr\) minmax\(0,1\.25fr\)/);
-  assert.match(html, /<button id="panel-tab" type="button" aria-expanded="false" aria-controls="panel" aria-haspopup="dialog">Poem menu<\/button>/);
+  assert.match(html, /<button id="panel-tab" type="button" aria-expanded="false" aria-controls="panel" aria-haspopup="dialog">Menu<\/button>/);
   assert.match(html, /<dialog id="panel" aria-labelledby="panel-title">/);
   assert.match(html, /panel\.showModal\(\)/);
   assert.match(html, /<h2 class="reading-head">Close reading<\/h2>/);

@@ -19,10 +19,12 @@ cp ui/config.example.js ui/config.local.js   # explicit local endpoint and model
                                              # http://localhost:8800/ui/corpse.html
 ```
 
-Local and `file://` previews have no default connection or model. To play,
-open the hosted game or explicitly configure an endpoint and model in
-`ui/config.local.js`. The example opts into the local vLLM adapter; start it
-with `./scripts/vllm_serve.sh` and serve the pages over `localhost` for CORS.
+Local and `file://` previews have no default local connection or model. Play solo
+opens the hosted game automatically unless an explicit local connection is
+configured. Opening the solo file directly does the same. To play locally,
+configure an endpoint and model in `ui/config.local.js`. The example opts into
+the local vLLM adapter; start it with `./scripts/vllm_serve.sh` and serve the
+pages over `localhost` for CORS.
 The hosted Worker supplies its own default, DeepSeek V4.1 Flash, and model catalog.
 
 ## Play through the CAIL Gateway

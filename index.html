@@ -590,11 +590,7 @@
 
     <main class="stage" id="stage">
       <section class="intro" id="introSec" aria-label="about the game">
-        <p><strong>Exquisite Corpse</strong> is a Parisian parlor game in which players contribute words or images to a sheet of paper, fold it to hide earlier turns, and pass it on. This version seats a language model at the table.</p>
-        <div class="intro-how">
-          <h2>How to play</h2>
-          <p>Set the word limit, select Begin, and take turns contributing a line. Only the latest line shows. Select Reveal poem to end the round and unfold the poem with a close reading.</p>
-        </div>
+        <p><strong>Exquisite Corpse</strong> is a Parisian parlor game in which players contribute words or images to a sheet of paper, fold it to hide earlier turns, and pass it on. This version seats a language model at the table. Begin by choosing a model and setting a word limit as well as the number of players and model turn, then click Begin. Only the latest contribution will show for each turn. Click Reveal poem to end the round and unfold the poem alongside a close reading of its recorded contents.</p>
       </section>
 
       <section class="table" id="tableSec" aria-label="Game settings">
@@ -744,6 +740,19 @@
       apiKey: "",
     };
     const params = new URLSearchParams(location.search);
+    const HOSTED_SOLO = "https://cadavre.ailab-452.workers.dev/play/";
+    const USE_HOSTED_SOLO = LOCAL_PAGE
+      && !["endpoint", "model"].some(key => params.has(key))
+      && !["endpoint", "model", "modelsEndpoint", "readyEndpoint", "apiKey"].some(key => Object.prototype.hasOwnProperty.call(window.CORPSE_CONFIG || {}, key));
+    function soloHref(href) {
+      if (!LOCAL_PAGE) return href;
+      if (USE_HOSTED_SOLO) return HOSTED_SOLO;
+      const target = new URL(href, location.href);
+      for (const key of ["endpoint", "model"]) {
+        if (params.has(key)) target.searchParams.set(key, params.get(key));
+      }
+      return target.href;
+    }
     let CFG;
     try { CFG = CadavreCore.connectionConfig(DEFAULTS,window.CORPSE_CONFIG,location.href); }
     catch(error){const notice=document.createElement('p');notice.setAttribute('role','alert');notice.textContent=error.message;document.body.prepend(notice);throw error;}
@@ -1940,6 +1949,7 @@ Return only ${capPhrase()}. Use plain text without a label, explanation, alterna
     rebuildWall();
     loadWall();
     async function initializeWork(){
+    document.querySelectorAll("a.solo-link").forEach(link => { link.href = soloHref(link.href); });
     if(CFG.authenticated&&!window.CadavreWork){el('startBtn').textContent='Reload to enable saving';return;}
     const opened=await window.CadavreWork?.mount({
       snapshot:()=>({schemaVersion:1,contributions:contributions.map(m=>({role:m.isModel?"assistant":"user",content:m.text,...(m.model?{model:m.model}:{})})),text:poemText||contributions.map(m=>m.text).join("\n"),reading:readingText,settings:{players,modelSeat,maxWords,model:CFG.model},record:{surface:"parlor",closed:!gameActive,seats:contributions.map(m=>m.seat)}}),

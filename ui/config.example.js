@@ -1,5 +1,5 @@
 // Copy to config.local.js only to opt into this local endpoint and model.
-// Local/file previews have no automatic connection or model.
+// Without local configuration, Play solo opens the hosted game automatically.
 // Published pages work without this file: they use the inference-arcade.com
 // proxy and receive its model list from /api/cadavre/models.
 window.CORPSE_CONFIG = {

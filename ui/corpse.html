@@ -226,9 +226,9 @@
     <div id="pinned" role="status" aria-live="polite"></div>
   </main>
   <div id="hint">Enter to add a line. A single period ends the poem.</div>
-  <button id="panel-tab" type="button" aria-expanded="false" aria-controls="panel" aria-haspopup="dialog">Poem menu</button>
+  <button id="panel-tab" type="button" aria-expanded="false" aria-controls="panel" aria-haspopup="dialog">Menu</button>
   <dialog id="panel" aria-labelledby="panel-title">
-    <header class="panel-header"><h2 id="panel-title">Poem menu</h2><button id="panel-close" class="pbtn secondary" type="button" aria-label="Close poem menu">Close</button></header>
+    <header class="panel-header"><h2 id="panel-title">Menu</h2><button id="panel-close" class="pbtn secondary" type="button" aria-label="Close menu">Close</button></header>
     <label class="model-field" for="model-route"><span>Model</span>
       <select id="model-route" aria-label="Model" aria-busy="true" disabled><option value="">Loading models…</option></select>
     </label>
@@ -291,6 +291,10 @@ const DEFAULTS = LOCAL_PAGE ? {
   apiKey: "",
 };
 const params = new URLSearchParams(location.search);
+const HOSTED_SOLO = "https://cadavre.ailab-452.workers.dev/play/";
+const USE_HOSTED_SOLO = LOCAL_PAGE
+  && !["endpoint", "model"].some(key => params.has(key))
+  && !["endpoint", "model", "modelsEndpoint", "readyEndpoint", "apiKey"].some(key => Object.prototype.hasOwnProperty.call(window.CORPSE_CONFIG || {}, key));
 let CFG;
 try { CFG = CadavreCore.connectionConfig(DEFAULTS,window.CORPSE_CONFIG,location.href); }
 catch(error){const notice=document.createElement('p');notice.setAttribute('role','alert');notice.textContent=error.message;document.body.prepend(notice);throw error;}
@@ -658,6 +662,7 @@ function requireConnection(){
   return null;
 }
 async function loadModelOptions(){
+  if(USE_HOSTED_SOLO){ location.replace(HOSTED_SOLO); return null; }
   if(!CFG.endpoint || (!CFG.model && !CFG.modelsEndpoint)) return requireConnection();
   const customConnection = !CFG.authenticated && LOCAL_PAGE && (params.has("endpoint") || params.has("model"));
   if(!CFG.modelsEndpoint || customConnection){

@@ -14,9 +14,11 @@ function pageConnection(file, href, supplied) {
   const loadEnd = html.indexOf(solo ? 'modelRouteEl.addEventListener("change"' : 'el("modelRoute").addEventListener("change"', loadStart);
   const warmStart = html.indexOf("async function warmSelectedModel(");
   const warmEnd = html.indexOf(solo ? "function renderModelOptions(" : "function showRoute(", warmStart);
-  const calls = { disconnected: 0, ready: 0, requests: [], labels: [] };
+  const calls = { disconnected: 0, ready: 0, requests: [], labels: [], redirects: [] };
+  const location = new URL(href);
+  location.replace = url => calls.redirects.push(url);
   const context = vm.createContext({
-    location: new URL(href),
+    location,
     window: { CORPSE_CONFIG: supplied },
     CadavreCore: Core,
     URL, URLSearchParams, AbortController,
@@ -39,6 +41,7 @@ function pageConnection(file, href, supplied) {
     config: () => vm.runInContext("({...CFG})", context),
     load: () => vm.runInContext("loadModelOptions()", context),
     warm: () => vm.runInContext("warmSelectedModel()", context),
+    soloHref: (href) => vm.runInContext(`soloHref(${JSON.stringify(href)})`, context),
   };
 }
 
@@ -71,16 +74,17 @@ test("index.html: a disconnected preview preserves its draft without offering or
 });
 
 for (const file of ["index.html", "ui/corpse.html"]) {
-  test(`${file}: file and local previews have no implicit model or inference connection`, async () => {
+  test(`${file}: unconfigured previews never select a local model; solo opens the hosted game`, async () => {
     for (const href of ["file:///preview/" + file, "http://localhost:8800/" + file, "http://127.0.0.1:8800/" + file]) {
       const page = pageConnection(file, href);
       assert.equal(page.config().endpoint, "");
       assert.equal(page.config().model, "");
       assert.equal(await page.load(), null);
       assert.equal(await page.warm(), null);
-      assert.equal(page.calls.disconnected, 2);
+      assert.equal(page.calls.disconnected, file.startsWith("ui/") ? 1 : 2);
       assert.equal(page.calls.ready, 0);
       assert.deepEqual(page.calls.requests, []);
+      assert.deepEqual(page.calls.redirects, file.startsWith("ui/") ? ["https://cadavre.ailab-452.workers.dev/play/"] : []);
     }
   });
 
@@ -97,18 +101,24 @@ for (const file of ["index.html", "ui/corpse.html"]) {
         assert.equal(page.calls.ready, 1);
         assert.equal(page.calls.disconnected, 0);
         assert.deepEqual(page.calls.requests, []);
+        assert.deepEqual(page.calls.redirects, []);
         if (file.startsWith("ui/")) assert.equal(page.calls.labels[0], selected);
       }
     }
   });
 
   test(`${file}: incomplete local configuration never reports ready`, async () => {
-    for (const supplied of [{ endpoint: "http://127.0.0.1:1234/v1/chat/completions" }, { model: "another-local-model" }]) {
-      const page = pageConnection(file, "http://localhost:8800/" + file, supplied);
-      await page.load();
-      assert.equal(page.calls.disconnected, 1);
-      assert.equal(page.calls.ready, 0);
-      assert.deepEqual(page.calls.requests, []);
+    for (const supplied of [{ endpoint: "http://127.0.0.1:1234/v1/chat/completions" }, { model: "another-local-model" }, { endpoint: "" }]) {
+      for (const page of [
+        pageConnection(file, "http://localhost:8800/" + file, supplied),
+        pageConnection(file, "http://localhost:8800/" + file + "?" + new URLSearchParams(supplied)),
+      ]) {
+        await page.load();
+        assert.equal(page.calls.disconnected, 1);
+        assert.equal(page.calls.ready, 0);
+        assert.deepEqual(page.calls.requests, []);
+        assert.deepEqual(page.calls.redirects, []);
+      }
     }
   });
 
@@ -123,6 +133,25 @@ for (const file of ["index.html", "ui/corpse.html"]) {
       assert.equal(page.calls.ready, 1);
       assert.equal(page.calls.disconnected, 0);
       assert.deepEqual(page.calls.requests, ["/api/cadavre/ready"]);
+      assert.deepEqual(page.calls.redirects, []);
     }
   });
 }
+
+test("index.html: Play solo opens hosted defaults or preserves explicit local parameters", () => {
+  const hosted = "https://cadavre.ailab-452.workers.dev/play/";
+  for (const href of ["file:///preview/index.html", "http://localhost:8800/", "http://127.0.0.1:8800/"]) {
+    assert.equal(pageConnection("index.html", href).soloHref("ui/corpse.html"), hosted);
+    const query = new URLSearchParams({ endpoint: "http://localhost:1234/v1/chat/completions", model: "another-local-model" });
+    const target = new URL(pageConnection("index.html", href + "?" + query).soloHref("ui/corpse.html"));
+    assert.equal(target.search, "?" + query);
+    assert.equal(target.pathname, new URL("ui/corpse.html", href).pathname);
+    const partial = new URL(pageConnection("index.html", href + "?model=another-local-model").soloHref("ui/corpse.html"));
+    assert.equal(partial.search, "?model=another-local-model");
+    assert.equal(partial.origin, new URL(href).origin);
+    const configured = pageConnection("index.html", href, { endpoint: "http://localhost:1234/v1/chat/completions", model: "another-local-model" });
+    assert.equal(configured.soloHref("ui/corpse.html"), new URL("ui/corpse.html", href).href);
+  }
+  const remote = pageConnection("index.html", "https://inference-arcade.com/cadavre/");
+  assert.equal(remote.soloHref("/play/"), "/play/", "preserve the server's hosted route");
+});
