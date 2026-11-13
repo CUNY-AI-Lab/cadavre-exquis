@@ -23,7 +23,7 @@ test("every pin is one card: the whole poem flush left, its reading to the right
   assert.doesNotMatch(html, /\.pin-poem-pane \{ display: flex; justify-content: center; \}/);
   assert.match(html, /pin-poem-pane/);
   assert.match(html, /pin-reading-pane/);
-  assert.match(html, /No close reading was kept with this corpse\./);
+  assert.match(html, /No reading saved\./);
   assert.match(html, /renderReadingLinked\(reading, item\.analysis, tokens\)/);
   assert.doesNotMatch(html, /paginateLines|pin-pages|<details|readingOpen/);
 });
@@ -68,7 +68,7 @@ test("the hand that pinned a corpse can edit it and ask for a fresh reading, thr
 });
 
 test("the wall has a way back to the arcade, and a re-read can neither hang nor show a status code", () => {
-  assert.match(html, /<nav class="wall-links" aria-label="Leave the wall">.*href="https:\/\/games\.ailab-452\.workers\.dev\/">all games<\/a><\/nav>/);
+  assert.match(html, /<nav class="wall-links" aria-label="Leave the wall">.*href="https:\/\/games\.ailab-452\.workers\.dev\/">Games<\/a><\/nav>/);
   assert.match(html, /signal: AbortSignal\.timeout\(60000\)/);
   assert.match(html, /throw CadavreCore\.modelError\(response\.status, \{ detail \}\);/);
   assert.doesNotMatch(html, /the model answered \$\{response\.status\}/);

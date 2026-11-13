@@ -210,14 +210,14 @@
 <link rel="stylesheet" href="../assets/suite-navigation.css">
 </head>
 <body data-surface="solo">
-  <a id="brand" href="../" aria-label="Exquisite Corpse, back to the table"><img src="../assets/title-cutup-1.png" alt="Exquisite Corpse" width="1300" height="155"></a>
+  <a id="brand" href="../" aria-label="Exquisite Corpse, back to game"><img src="../assets/title-cutup-1.png" alt="Exquisite Corpse" width="1300" height="155"></a>
   <main>
     <div id="poem" aria-live="polite"></div>
     <textarea id="poem-edit" aria-label="edit the poem" spellcheck="false"></textarea>
     <div id="edge">
       <input id="entry" autocomplete="off" autocapitalize="off" autocorrect="off"
-             spellcheck="false" enterkeyhint="send" aria-label="your words for this turn" placeholder="warming the other hand…" disabled>
-      <button id="send-line" class="pbtn" type="button" aria-label="send your line" disabled>send</button>
+             spellcheck="false" enterkeyhint="send" aria-label="Your line" placeholder="Connecting…" disabled>
+      <button id="send-line" class="pbtn" type="button" aria-label="Add line" disabled>Add line</button>
     </div>
     <div id="reading-col">
       <h2 class="reading-head">Close reading</h2>
@@ -225,12 +225,12 @@
     </div>
     <div id="pinned" role="status" aria-live="polite"></div>
   </main>
-  <div id="hint">Enter hands the line to the other hand. A single period closes the poem.</div>
+  <div id="hint">Enter to add a line. A single period ends the poem.</div>
   <button id="panel-tab" type="button" aria-expanded="false" aria-controls="panel" aria-haspopup="dialog">Poem menu</button>
   <dialog id="panel" aria-labelledby="panel-title">
     <header class="panel-header"><h2 id="panel-title">Poem menu</h2><button id="panel-close" class="pbtn secondary" type="button" aria-label="Close poem menu">Close</button></header>
     <label class="model-field" for="model-route"><span>Model</span>
-      <select id="model-route" aria-label="model provider and model" aria-busy="true" disabled><option value="">Loading available models…</option></select>
+      <select id="model-route" aria-label="Model" aria-busy="true" disabled><option value="">Loading models…</option></select>
     </label>
     <p id="model-status" class="model-status" aria-live="polite"></p>
     <p id="model-choice-help" class="help"></p>
@@ -243,24 +243,24 @@
       <details class="menu-section"><summary>Export &amp; share</summary><div class="menu-items"><button class="pbtn secondary" id="save-md" disabled>Download Markdown</button><button class="pbtn secondary" id="print-poem" disabled>Print</button><button class="pbtn secondary" id="pin-wall" disabled>Pin to the wall</button></div></details>
     </div>
     <details class="menu-section"><summary>Writing options</summary>
-      <label for="style-choice">Poetic style</label><select id="style-choice"></select>
-      <label for="steer">Guidance</label><textarea id="steer" placeholder="A direction for the next line…" aria-describedby="steer-help"></textarea>
-      <p class="help" id="steer-help">Changes apply to the next turn.</p>
+      <label for="style-choice">Style</label><select id="style-choice"></select>
+      <label for="steer">Guidance</label><textarea id="steer" placeholder="Guide the next line…" aria-describedby="steer-help"></textarea>
+      <p class="help" id="steer-help">Applies next turn.</p>
     </details>
     <details class="menu-section" id="prompt-details"><summary>Advanced prompt</summary>
-      <label class="override-label"><input type="checkbox" id="override-on">Use a custom system prompt</label>
+      <label class="override-label"><input type="checkbox" id="override-on">Custom system prompt</label>
       <pre id="full-prompt"></pre>
-      <textarea id="override-text" aria-label="Custom system prompt" placeholder="Full system prompt…" style="display:none"></textarea>
+      <textarea id="override-text" aria-label="Custom system prompt" placeholder="System prompt…" style="display:none"></textarea>
     </details>
   </dialog>
   <dialog id="pin-dialog" aria-label="Pin poem to the wall">
-    <p>pin this corpse to the wall</p>
-    <input id="pin-title" type="text" placeholder="a title for the poem (optional)" aria-label="poem title">
-    <input id="pin-name" type="text" placeholder="your name, or an alias (optional)" aria-label="your name">
+    <p>Pin to the wall</p>
+    <input id="pin-title" type="text" placeholder="Title (optional)" aria-label="poem title">
+    <input id="pin-name" type="text" placeholder="Name (optional)" aria-label="your name">
     <p id="pin-status" class="pin-status" hidden></p>
     <div class="row">
-      <button class="pbtn secondary" id="pin-cancel" type="button">cancel</button>
-      <button class="pbtn" id="pin-confirm" type="button">pin it</button>
+      <button class="pbtn secondary" id="pin-cancel" type="button">Cancel</button>
+      <button class="pbtn" id="pin-confirm" type="button">Pin poem</button>
     </div>
   </dialog>
 
@@ -520,7 +520,7 @@ function acceptReadyModel(data, status){
   if(option) modelRouteEl.value = CFG.model;
   else setSingleModelOption(CFG.model, status);
   modelRouteEl.setAttribute("aria-busy", "false");
-  modelStatusEl.textContent = status || "ready";
+  modelStatusEl.textContent = status || "Ready";
   entry.disabled = false;
   askForCues();                                   // a second chance if the warm-up ask did not land
   nextCue();
@@ -532,16 +532,16 @@ function acceptReadyModel(data, status){
 
 async function warmSelectedModel({ force = false } = {}){
   const directConnection = (!CFG.authenticated && params.has("endpoint")) || !CFG.readyEndpoint;
-  if(directConnection) return acceptReadyModel(null, "configured route ready");
+  if(directConnection) return acceptReadyModel(null, "Ready");
   if(!force && modelReadyFor === CFG.model) return { ready:true, model:CFG.model, cached:true };
   if(!force && modelReadyPromise) return modelReadyPromise;
 
   clearTimeout(modelReadyRetry);
   entry.disabled = true;
   modelRouteEl.setAttribute("aria-busy", "true");
-  modelStatusEl.textContent = "warming and verifying…";
+  modelStatusEl.textContent = "Checking model…";
   askForCues();                                   // the hand's own cues, gathered while it warms
-  note("warming the other hand <span class=\"breathe\">·</span>");
+  note("Connecting <span class=\"breathe\">·</span>");
   const controller = new AbortController();
   const requestedModel = CFG.model;
   const timer = setTimeout(() => controller.abort(), 32000);
@@ -560,7 +560,7 @@ async function warmSelectedModel({ force = false } = {}){
       if(!data.ready || !data.model) throw new Error("no model route is ready");
       return acceptReadyModel(
         data,
-        data.failover ? "ready on a verified standby route" : "ready"
+        data.failover ? "Using backup model" : "Ready"
       );
     } catch {
       if (CFG.model !== requestedModel) return null;
@@ -568,13 +568,13 @@ async function warmSelectedModel({ force = false } = {}){
       modelReadyAttempt++;
       // Each check can cost a metered probe: stop after five instead of asking forever.
       if (modelReadyAttempt >= 5) {
-        modelStatusEl.textContent = "not answering";
-        note("the other hand is not answering. reload the page to try again", true);
+        modelStatusEl.textContent = "Unavailable";
+        note("Model unavailable. Reload to retry.", true);
         return null;
       }
       const delay = Math.min(15000, 1000 * (2 ** Math.min(modelReadyAttempt, 4)));
-      modelStatusEl.textContent = "finding an available model route…";
-      note("the other hand is reconnecting <span class=\"breathe\">·</span>");
+      modelStatusEl.textContent = "Connecting…";
+      note("Reconnecting <span class=\"breathe\">·</span>");
       modelReadyRetry = setTimeout(() => warmSelectedModel({ force:true }), delay);
       return null;
     } finally {
@@ -608,7 +608,7 @@ function renderModelOptions(catalog){
     });
   const available = routes.filter(route => route.available !== false);
   if(!available.length){
-    setSingleModelOption(CFG.model, "the model list has no available routes");
+    setSingleModelOption(CFG.model, "No models available");
     return;
   }
 
@@ -637,11 +637,11 @@ function renderModelOptions(catalog){
   modelRouteEl.disabled = modelRouteEl.options.length < 2;
   modelRouteEl.setAttribute("aria-busy", "false");
   modelStatusEl.textContent = previous !== selected.id && previous !== selected.model
-    ? `The previous model is outside this shortlist. Using ${selected.label}.`
-    : `${available.length} models selected for poetry`;
+    ? `Using ${selected.label}.`
+    : `${available.length} models`;
   $("model-choice-help").textContent = CFG.authenticated
-    ? "DeepSeek V4.1 Flash is the default. Choose another available model above."
-    : "DeepSeek V4.1 Flash on Workers AI. CUNY Login keeps your poems.";
+    ? ""
+    : "CUNY Login saves your poems.";
 }
 
 function selectRequestedModel(){
@@ -657,7 +657,7 @@ async function loadModelOptions(){
       && endpointUrl.port === "1234";
     setSingleModelOption(
       directLocal ? "Exquisite Corpse — local vLLM" : CFG.model,
-      directLocal ? "direct connection to the local vLLM server" : "using the configured model route"
+      directLocal ? "Local vLLM" : "Configured model"
     );
     await warmSelectedModel();
     return;
@@ -671,7 +671,7 @@ async function loadModelOptions(){
     if(!response.ok) throw new Error("model list returned " + response.status);
     renderModelOptions(await response.json());
   } catch {
-    setSingleModelOption(CFG.model, "the model list is unavailable; using the configured route");
+    setSingleModelOption(CFG.model, "Model list unavailable. Using configured model.");
   }
   await warmSelectedModel();
 }
@@ -689,7 +689,7 @@ steerEl.addEventListener("input", () => { state.steer = steerEl.value; applySyst
 const styleChoice = $("style-choice");
 function renderChips(){
   styleChoice.replaceChildren();
-  const none=new Option("No style preference", "");styleChoice.append(none);
+  const none=new Option("None", "");styleChoice.append(none);
   if(state.tags.length>1)styleChoice.append(new Option("Saved mix ("+state.tags.length+" styles)","saved-mix"));
   TAGS.forEach(([label])=>styleChoice.append(new Option(label,label)));
   styleChoice.value=state.tags.length>1?"saved-mix":state.tags[0]||"";
@@ -812,7 +812,7 @@ async function pinToWall(){
   const poem = poemText();
   if(!closed || !poem || confirm.disabled) return;
   confirm.disabled = true;
-  status.hidden = false; status.textContent = "pinning…";
+  status.hidden = false; status.textContent = "Pinning…";
   try {
     const res = await fetch(WALL_API, {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -820,14 +820,14 @@ async function pinToWall(){
     });
     const data = await res.json().catch(() => ({}));
     if(!res.ok || !data.item || !data.deleteToken){
-      throw new Error((data.error && (data.error.message || data.error)) || "the shared wall did not accept this corpse");
+      throw new Error((data.error && (data.error.message || data.error)) || "Could not pin this poem.");
     }
     saveWallToken(data.item.id, data.deleteToken);
     $("pin-dialog").close();
     $("pin-wall").disabled = true;   // one pin per poem
     showPinned(data.item);
   } catch(err){
-    status.textContent = err.message || "the shared wall is unavailable";
+    status.textContent = err.message || "Wall unavailable.";
   } finally {
     confirm.disabled = false;
   }
@@ -895,8 +895,8 @@ async function request(msgs, temperature = 0.9, maxTokens = TURN_TOKENS, recordM
     modelReadyFor = data.model;
     const option = Array.from(modelRouteEl.options).find(item => item.value === data.model);
     if(option) modelRouteEl.value = data.model;
-    else setSingleModelOption(data.model, "continued on a verified standby route");
-    modelStatusEl.textContent = data.failover ? "continued on a verified standby route" : "ready";
+    else setSingleModelOption(data.model, "Using backup model");
+    modelStatusEl.textContent = data.failover ? "Using backup model" : "Ready";
   }
   return (data.choices?.[0]?.message?.content ?? "").trim();
 }
@@ -922,7 +922,7 @@ async function send(text, maxTokens = TURN_TOKENS){
       } catch(err){
         const plan = CadavreCore.failurePlan(err, attempt);
         if(!plan.retry){ err.plan = plan; throw err; }
-        note("the other hand is reconnecting <span class=\"breathe\">·</span>");
+        note("Reconnecting <span class=\"breathe\">·</span>");
         await new Promise(resolve => setTimeout(resolve, plan.delayMs));
       }
     }
@@ -950,7 +950,7 @@ async function closePoem(){
   last = null;
   setRegenEnabled(false); setCloseEnabled(false);
   setKeepEnabled(true); $("edit-poem").disabled = false;
-  note("closed. edit the poem, read it again, or pin it to the wall");
+  note("Poem finished.");
   await fetchReading(true);
 }
 
@@ -960,7 +960,7 @@ async function fetchReading(first = false){
   if(!closed || (!first && readingsLeft <= 0)) return;
   setWaiting(true); setRereadEnabled(false);
   readingEl.classList.remove("show");
-  readingEl.innerHTML = `<span class="pending">reading <span class="breathe">·</span></span>`;
+  readingEl.innerHTML = `<span class="pending">Reading <span class="breathe">·</span></span>`;
   const poem = poemText();
   try {
     const reply = await request(CadavreCore.readingMessages(poem), 0.8, READING_TOKENS);
@@ -971,10 +971,10 @@ async function fetchReading(first = false){
     readingEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
     if(!first){
       readingsLeft -= 1;
-      note(readingsLeft > 0 ? `a fresh reading. ${readingsLeft} more ${readingsLeft === 1 ? "is" : "are"} yours to ask for` : "a fresh reading. three is the limit");
+      note(readingsLeft > 0 ? `${readingsLeft} rereading${readingsLeft === 1 ? "" : "s"} left.` : "Rereading limit reached.");
     }
   } catch(err){
-    readingEl.innerHTML = `<span class="err">the reading didn’t arrive. <button class="linklike" id="retry-reading">try again</button></span>`;
+    readingEl.innerHTML = `<span class="err">Reading failed. <button class="linklike" id="retry-reading">Retry</button></span>`;
     $("retry-reading").addEventListener("click", () => fetchReading(first));
   } finally {
     setWaiting(false);
@@ -996,16 +996,16 @@ editBtn.addEventListener("click", () => {
     editing = true;
     poemEdit.value = poemText();
     main.classList.add("editing");
-    editBtn.textContent = "done editing";
+    editBtn.textContent = "Done";
     growEditor();
     poemEdit.focus();
     return;
   }
   const lines = poemEdit.value.split(/\r?\n/);
-  if(!lines.some(line=>line.trim())) return note("a poem needs at least one line", true);
+  if(!lines.some(line=>line.trim())) return note("Keep at least one line.", true);
   editing = false;
   main.classList.remove("editing");
-  editBtn.textContent = "edit the poem";
+  editBtn.textContent = "Edit poem";
   const others = [...poemEl.querySelectorAll(".line")].map(l => l.classList.contains("other"));
   poemEl.innerHTML = "";
   lines.forEach((text,i)=>{const div=addLine(text,others.length===lines.length&&others[i]);div.classList.remove('rise');div.classList.add('settled');});
@@ -1013,17 +1013,17 @@ editBtn.addEventListener("click", () => {
   poemTokens = collectTokens();
   if(readingText) renderReadingLinked(readingEl, readingText, poemTokens);
     window.CadavreWork?.changed();
-  note("poem edited. read it again for a fresh reading, or pin it to the wall");
+  note("Poem updated. Select Read again to update the reading.");
 });
 
 function showPinned(item){
   const box = $("pinned");
-  const what = item.title ? `“${esc(item.title)}”` : "This corpse";
-  box.innerHTML = `<strong>Pinned to the wall</strong>${what} is on the wall under the name ${esc(item.name || "anonymous")}, with its close reading. From this browser you can rename, edit, or unpin it there.
-    <a class="pbtn" href="../wall.html#pin-${encodeURIComponent(item.id)}">see it on the wall</a>`;
+  const what = item.title ? `“${esc(item.title)}”` : "This poem";
+  box.innerHTML = `<strong>Pinned to the wall</strong>${what} · ${esc(item.name || "anonymous")}. Rename, edit, or unpin from this browser.
+    <a class="pbtn" href="../wall.html#pin-${encodeURIComponent(item.id)}">View poem</a>`;
   box.classList.add("show");
   box.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  note("pinned to the wall");
+  note("Pinned.");
 }
 
 async function regenerate(){
@@ -1041,13 +1041,13 @@ async function regenerate(){
       content: `Previous attempt${avoid.length > 1 ? "s" : ""}: ${list}. `
         + `Give a different next line — one or two words only, do not repeat those.` }]);
     const reply = tidyReply(await request(CadavreCore.withEditedPoem(req,editedPoemContext), 1.0));
-    if(!reply) throw new Error("the other hand offered only a period");
+    if(!reply) throw new Error("The model returned no words.");
     messages.push({ role: "assistant", content: reply, ...(CFG.authenticated ? {model:CFG.model} : {}) });
     last = { userText: last.userText, reply, lineEl: addLine(reply, true), avoided: avoid };
   } catch(err){
     messages.push(rejectedMessage);   // restore original attribution on failure
     last = { userText: last.userText, reply: rejected, lineEl: addLine(rejected, true), avoided: last.avoided };
-    note("the other hand is still reconnecting. try again shortly", true);
+    note("Rewrite failed. Try again shortly.", true);
   } finally {
     setWaiting(false); setRegenEnabled(!!last); keepFocus(); window.CadavreWork?.changed();
   }
@@ -1074,7 +1074,7 @@ entry.addEventListener("keydown", async (e) => {
     // the words go back in the field, so nothing typed is lost
     entry.value = text;
     const plan = err.plan || CadavreCore.failurePlan(err, CadavreCore.MAX_AUTO_RETRIES);
-    return note(esc(plan.message) + (plan.canRetryByHand ? ". press enter to try again" : ""), true);
+    return note(esc(plan.message) + (plan.canRetryByHand ? ". Press Enter to retry." : ""), true);
   }
 
   if(isCorrective(reply)){
@@ -1091,7 +1091,7 @@ entry.addEventListener("keydown", async (e) => {
     if(!reply){
       if(messages[messages.length - 1]?.role === "assistant") messages.splice(-2, 2);
       entry.value = text;
-      return note("the other hand offered only a period. press enter to ask again, or try another word", true);
+      return note("The model returned no words. Press Enter to retry or change your line.", true);
     }
   }
   messages[messages.length - 1].content = reply;
@@ -1108,7 +1108,7 @@ $("reread").addEventListener("click", () => fetchReading(false));
 $("close-poem").addEventListener("click", closePoem);
 async function initializeWork(){
 entry.disabled=true;
-if(CFG.authenticated&&!window.CadavreWork){note('Saved-work controls could not load. Reload this page.',true);return;}
+if(CFG.authenticated&&!window.CadavreWork){note('Save controls unavailable. Reload to retry.',true);return;}
 const opened=await window.CadavreWork?.mount({
   snapshot: () => ({schemaVersion:1,contributions:messages.filter(m=>m.role!=="system").map(m=>({role:m.role,content:m.content,...(m.model?{model:m.model}:{})})),text:poemText(),reading:readingText,settings:{steer:state.steer||"",tags:state.tags||[],systemPrompt:messages[0].content,...(state.override!==null?{override:state.override}:{}),model:CFG.model},record:{surface:"solo",closed}}),
   restore: async (content) => {

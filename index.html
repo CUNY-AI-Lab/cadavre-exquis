@@ -600,7 +600,7 @@
 
     <main class="stage" id="stage">
       <section class="intro" id="introSec" aria-label="about the game">
-        <p>Take turns writing with a language model. Only the latest line shows until you reveal the poem.</p>
+        <p><strong>Exquisite Corpse</strong> is a parlor game in which players add words or images to a sheet, fold it to hide earlier turns, and pass it on. This version adds a language model and a close reading of the finished poem.</p>
       </section>
 
       <section class="table" id="tableSec" aria-label="Game settings">
@@ -662,7 +662,7 @@
         <p class="status" id="status" role="status" aria-live="polite"></p>
         <div class="sheet-actions">
           <button id="endBtn" class="primary" disabled>Reveal poem</button>
-          <details class="actions-menu"><summary>More</summary><div class="menu-items"><button id="undoBtn" disabled title="Lift the newest fold; its writer goes again">Redo turn</button><button id="resetBtn" title="Leave this sheet and set the table again">Clear lines</button></div></details>
+          <details class="actions-menu"><summary>More</summary><div class="menu-items"><button id="undoBtn" disabled title="Undo the last line">Redo turn</button><button id="resetBtn" title="Return to game settings">Clear lines</button></div></details>
         </div>
       </section>
 
@@ -1121,7 +1121,7 @@ Return only ${capPhrase()}. Use plain text without a label, explanation, alterna
       if (isModelTurn()) { modelTurn(); return; }
       const cap = NUMBER_WORDS[maxWords];
       const limit = maxWords === 1 ? "one word" : `up to ${cap} words`;
-      setStatus(`round ${round()}, player ${currentSeat()} writes ${limit}`);
+      setStatus(`Round ${round()} · Player ${currentSeat()}`);
       el("wordInput").disabled = false;
       el("submitBtn").disabled = false;
       el("undoBtn").disabled = !contributions.length;
@@ -1396,7 +1396,7 @@ Return only ${capPhrase()}. Use plain text without a label, explanation, alterna
       cancelTurn();
       const abort = turnAbort = new AbortController();
       renderSeats();
-      setStatus(`round ${round()}, the model writes <span class="breathe">·</span>`);
+      setStatus(`Round ${round()} · Model writing <span class="breathe">·</span>`);
       el("wordInput").disabled = true;
       el("submitBtn").disabled = true;
       el("undoBtn").disabled = true;
@@ -1442,7 +1442,7 @@ Return only ${capPhrase()}. Use plain text without a label, explanation, alterna
         // Two unusable answers let the table move on.
         actorIndex++;
         keepDraft();
-        setStatus("the model passed its turn");
+        setStatus("Model passed");
         setTimeout(() => { if (id === gameId) promptTurn(); }, 900);
         return;
       }
@@ -1458,7 +1458,7 @@ Return only ${capPhrase()}. Use plain text without a label, explanation, alterna
       if (!raw) return;
       if (raw.split(/\s+/).length > maxWords) {
         const cap = NUMBER_WORDS[maxWords];
-        setStatus(maxWords === 1 ? "one word only" : `one to ${cap} words`, true);
+        setStatus(maxWords === 1 ? "Enter one word" : `Enter one to ${cap} words`, true);
         return;
       }
       el("wordInput").value = "";
@@ -1546,7 +1546,7 @@ Return only ${capPhrase()}. Use plain text without a label, explanation, alterna
       const readingEl = el("reading");
       el("rereadBtn").disabled = true;
       readingEl.classList.remove("show");
-      readingEl.innerHTML = `<span class="pending">the model is reading <span class="breathe">·</span></span>`;
+      readingEl.innerHTML = `<span class="pending">Reading <span class="breathe">·</span></span>`;
       try {
         const result = await chat(Core.readingMessages(poemText), 400, { signal: abort.signal });
         // a reading for a poem the table has already left never lands on the next one
@@ -1560,15 +1560,15 @@ Return only ${capPhrase()}. Use plain text without a label, explanation, alterna
         if (!first) {
           readingsLeft -= 1;
           setRevealStatus(readingsLeft > 0
-            ? `a fresh reading. ${readingsLeft} more ${readingsLeft === 1 ? "is" : "are"} yours to ask for`
-            : "a fresh reading. three is the limit");
+            ? `${readingsLeft} more reading${readingsLeft === 1 ? "" : "s"} available`
+            : "Reading limit reached");
         }
       } catch (e) {
         if (token !== readingToken || e?.cancelled) return;
         const plan = Core.failurePlan(e, Core.MAX_AUTO_RETRIES);   // a reading is only ever asked again by hand
         readingText = "";
         el("readingBy").hidden = true;
-        readingEl.innerHTML = `<span class="err">the reading didn’t arrive: ${esc(plan.message.replace(". your words are kept", ""))}. the poem is safe.
+        readingEl.innerHTML = `<span class="err">${esc(plan.message.replace(". Your words are kept", ""))}. Your poem is kept.
           ${plan.canRetryByHand ? `<button class="linklike" id="retryReading">Retry reading</button>` : ""}</span>`;
         el("retryReading")?.addEventListener("click", () => fetchReading(first));
       } finally {
@@ -1597,24 +1597,24 @@ Return only ${capPhrase()}. Use plain text without a label, explanation, alterna
       }
       const lines = el("poemEdit").value.split(/\r?\n/).map((l) => l.trim());
       while (lines.length && !lines[lines.length - 1]) lines.pop();
-      if (!lines.some(Boolean)) { setRevealStatus("a poem needs at least one line"); return; }
+      if (!lines.some(Boolean)) { setRevealStatus("Add at least one line"); return; }
       stopEditing();
       poemText = lines.join("\n");
       poemTokens = renderPoemWords(el("poem"), lines, false);
       if (readingText) renderReadingLinked(el("reading"), readingText, poemTokens);
-      setRevealStatus("poem edited. read it again for a fresh reading, or pin it to the wall");
+      setRevealStatus("Poem updated. Select Read again to update the reading.");
       window.CadavreWork?.changed();
     });
     el("rereadBtn").addEventListener("click", () => fetchReading(false));
 
     function showPinned(item) {
       const box = el("pinned");
-      const what = item.title ? `“${esc(item.title)}”` : "This corpse";
-      box.innerHTML = `<strong>Pinned to the wall</strong>${what} is on the wall under the name ${esc(item.name || "anonymous")}, with its close reading. From this browser you can rename, edit, or unpin it there.
-        <a class="nav-link" href="${wallLink(item)}">see it on the wall</a>`;
+      const what = item.title ? `“${esc(item.title)}”` : "Untitled poem";
+      box.innerHTML = `<strong>Pinned to the wall</strong>${what} · ${esc(item.name || "anonymous")}. Rename, edit, or unpin from this browser.
+        <a class="nav-link" href="${wallLink(item)}">View poem</a>`;
       box.hidden = false;
       box.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      setRevealStatus("pinned to the wall");
+      setRevealStatus("");
     }
 
     // The model as the menu names it, for every place the page says who wrote something.
@@ -1805,7 +1805,7 @@ Return only ${capPhrase()}. Use plain text without a label, explanation, alterna
       if (!poemText || wallLoading) return;
       confirm.disabled = true;
       status.hidden = false;
-      status.textContent = "pinning…";
+      status.textContent = "Pinning…";
       try {
         const response = await fetch(WALL_API, {
           method: "POST",
@@ -1819,7 +1819,7 @@ Return only ${capPhrase()}. Use plain text without a label, explanation, alterna
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok || !data.item || !data.deleteToken) {
-          throw new Error(data.error || "the shared wall did not accept this corpse");
+          throw new Error(data.error || "Could not pin the poem");
         }
         remoteWall.unshift(data.item);
         wallTokens[data.item.id] = data.deleteToken;
@@ -1828,7 +1828,7 @@ Return only ${capPhrase()}. Use plain text without a label, explanation, alterna
         el("pinDialog").close();
         showPinned(data.item);
       } catch (error) {
-        status.textContent = error.message || "the shared wall is unavailable";
+        status.textContent = error.message || "Wall unavailable";
       } finally {
         confirm.disabled = false;
       }
@@ -1881,7 +1881,7 @@ Return only ${capPhrase()}. Use plain text without a label, explanation, alterna
         renderReadingLinked(reading, item.analysis, tokens);
       } else {
         reading.classList.add("none");
-        reading.textContent = "No close reading was kept with this corpse.";
+        reading.textContent = "No reading saved.";
       }
       readingPane.append(head, reading);
 
@@ -1917,7 +1917,7 @@ Return only ${capPhrase()}. Use plain text without a label, explanation, alterna
         url.searchParams.set("limit", String(WALL_PREVIEW));
         const response = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok || !Array.isArray(data.items)) throw new Error(data.error || "the shared wall is unavailable");
+        if (!response.ok || !Array.isArray(data.items)) throw new Error(data.error || "Wall unavailable");
         remoteWall = data.items;
       } catch {
         remoteWall = [];
@@ -1934,16 +1934,16 @@ Return only ${capPhrase()}. Use plain text without a label, explanation, alterna
     rebuildWall();
     loadWall();
     async function initializeWork(){
-    if(CFG.authenticated&&!window.CadavreWork){el('startBtn').textContent='Reload to load saved-work controls';return;}
+    if(CFG.authenticated&&!window.CadavreWork){el('startBtn').textContent='Reload to enable saving';return;}
     const opened=await window.CadavreWork?.mount({
       snapshot:()=>({schemaVersion:1,contributions:contributions.map(m=>({role:m.isModel?"assistant":"user",content:m.text,...(m.model?{model:m.model}:{})})),text:poemText||contributions.map(m=>m.text).join("\n"),reading:readingText,settings:{players,modelSeat,maxWords,model:CFG.model},record:{surface:"parlor",closed:!gameActive,seats:contributions.map(m=>m.seat)}}),
-      restore:async()=>{throw new Error('Reopen saved poems from My work in the open sheet.');},
+      restore:async()=>{throw new Error('Open saved poems from My work.');},
     });
     if(opened!==false){
       await loadModelOptions();
       offerDraft();
     }
-    else el('startBtn').textContent='Open saved work from My work';
+    else el('startBtn').textContent='Open from My work';
     }
     void initializeWork();
   </script>

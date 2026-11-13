@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Exquisite Corpse — the wall</title>
-  <meta name="description" content="Every Exquisite Corpse pinned from the table, with its close reading, shared across browsers." />
+  <meta name="description" content="Poems and close readings shared from Exquisite Corpse." />
   <meta name="theme-color" content="#0C0D10" />
   <meta name="robots" content="noindex" />
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
@@ -72,18 +72,6 @@
     .brand { flex: 0 1 30rem; min-width: 15rem; font-size: 0; line-height: 1; }
     .brand a { display: block; text-decoration: none; }
     .brand img { display: block; width: 100%; height: auto; aspect-ratio: 1300 / 155; transform: translateX(-3.8%); }
-
-    .epigraph {
-      flex: 0 0 auto;
-      text-align: right;
-      font-style: italic;
-      font-size: clamp(0.95rem, 0.72rem + 0.6vw, 1.15rem);
-      line-height: 1.35;
-      color: var(--faint);
-      white-space: nowrap;
-    }
-
-    .epigraph .attr { display: block; margin-top: 0.3em; font-style: normal; font-family: var(--sans); font-size: 0.8125rem; color: var(--dim); }
 
     button {
       font-family: var(--sans);
@@ -284,7 +272,6 @@
     @media (max-width: 47.99rem) {
       .masthead { flex-direction: column; align-items: flex-start; gap: 0.9rem; }
       .brand { flex: none; width: min(100%, 26rem); min-width: 0; }
-      .epigraph { text-align: left; white-space: normal; }
       .pin-meta { align-items: flex-start; }
     }
 
@@ -304,47 +291,43 @@
       <h1 class="brand">
         <a href="./"><img src="assets/title-cutup-1.png" alt="Exquisite Corpse" width="1300" height="155"></a>
       </h1>
-      <p class="epigraph">“The exquisite corpse will drink the new wine.”
-        <span class="attr">Paris, 1925</span>
-      </p>
     </header>
 
     <main class="wall" aria-label="The Wall">
       <div class="wall-head">
         <h2 class="wall-title"><img src="assets/title-wall-1.png" alt="The Wall" width="678" height="168"></h2>
-        <nav class="wall-links" aria-label="Leave the wall"><a class="nav-link" href="./">back to the table</a><a class="nav-link" href="https://games.ailab-452.workers.dev/">all games</a></nav>
+        <nav class="wall-links" aria-label="Leave the wall"><a class="nav-link" href="./">Play</a><a class="nav-link" href="https://games.ailab-452.workers.dev/">Games</a></nav>
       </div>
-      <p class="wall-note" id="wallNote">pinned from any table, newest first</p>
-      <p class="wall-status" id="wallStatus" role="status" aria-live="polite">loading the wall…</p>
+      <p class="wall-note" id="wallNote">Newest first</p>
+      <p class="wall-status" id="wallStatus" role="status" aria-live="polite">Loading…</p>
       <div class="wall-list" id="wallList"></div>
       <div class="wall-more" id="wallMore" hidden>
-        <button id="loadWallMore" type="button">earlier corpses</button>
+        <button id="loadWallMore" type="button">Load more</button>
       </div>
     </main>
 
     <footer>
-      <p><a class="nav-link" href="./">back to the table</a></p>
-      <p>The hand that pinned a corpse can unpin it from the same browser.</p>
+      <p>Unpin your poems using the same browser.</p>
     </footer>
   </div>
 
   <dialog id="editDialog">
-    <p>edit this corpse</p>
-    <input id="editTitle" type="text" placeholder="a title for the poem (optional)" aria-label="poem title" />
-    <textarea id="editPoem" aria-label="the poem, one line per line" spellcheck="false"></textarea>
+    <p>Edit poem</p>
+    <input id="editTitle" type="text" placeholder="Title (optional)" aria-label="poem title" />
+    <textarea id="editPoem" aria-label="Poem" spellcheck="false"></textarea>
     <p id="editStatus" class="status" hidden></p>
     <div class="row">
-      <button id="editCancel" class="quiet" type="button">cancel</button>
-      <button id="editConfirm" class="primary" type="button">save</button>
+      <button id="editCancel" class="quiet" type="button">Cancel</button>
+      <button id="editConfirm" class="primary" type="button">Save</button>
     </div>
   </dialog>
   <dialog id="renameDialog">
-    <p>rename this pin</p>
-    <input id="renameName" type="text" maxlength="40" placeholder="your name, or an alias" aria-label="new name" />
+    <p>Change name</p>
+    <input id="renameName" type="text" maxlength="40" placeholder="Name or alias" aria-label="new name" />
     <p id="renameStatus" class="status" hidden></p>
     <div class="row">
-      <button id="renameCancel" class="quiet" type="button">cancel</button>
-      <button id="renameConfirm" class="primary" type="button">rename</button>
+      <button id="renameCancel" class="quiet" type="button">Cancel</button>
+      <button id="renameConfirm" class="primary" type="button">Save</button>
     </div>
   </dialog>
 
@@ -552,7 +535,7 @@
       const view = wallView(item);
       if (!wallVoterToken) wallVoterToken = readOrCreateWallVoterToken();
       if (!wallVoterToken) {
-        view.voteError = "voting is unavailable in this browser";
+        view.voteError = "Voting unavailable in this browser.";
         replaceWallItem(item);
         return;
       }
@@ -567,22 +550,22 @@
           body: JSON.stringify({ voterToken: wallVoterToken, value }),
         });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || "the vote could not be saved");
-        if (data.id !== item.id) throw new Error("the wall returned the wrong corpse");
+        if (!response.ok) throw new Error(data.error || "Could not save your vote.");
+        if (data.id !== item.id) throw new Error("Wrong poem returned.");
         const viewerVote = Number(data.viewerVote);
-        if (![-1, 0, 1].includes(viewerVote)) throw new Error("the wall returned an invalid vote");
+        if (![-1, 0, 1].includes(viewerVote)) throw new Error("Invalid vote returned.");
         const upvotes = wallCount(data.upvotes);
         const downvotes = wallCount(data.downvotes);
         const returnedScore = Number(data.score);
         const score = Number.isSafeInteger(returnedScore) ? returnedScore : upvotes - downvotes;
         const index = remoteWall.findIndex((entry) => entry.id === item.id);
-        if (index < 0) throw new Error("the corpse is no longer on the wall");
+        if (index < 0) throw new Error("This poem is no longer on the wall.");
         remoteWall[index] = { ...remoteWall[index], upvotes, downvotes, score, viewerVote };
         if (viewerVote) wallVotes[item.id] = viewerVote;
         else delete wallVotes[item.id];
         saveWallVotes();
       } catch (error) {
-        view.voteError = error.message || "the vote could not be saved";
+        view.voteError = error.message || "Could not save your vote.";
       } finally {
         wallVoting.delete(item.id);
         replaceWallItem({ ...(remoteWall.find((entry) => entry.id === item.id) || item), remote: true });
@@ -608,7 +591,7 @@
         });
         if (!response.ok) {
           const data = await response.json().catch(() => ({}));
-          throw new Error(data.error || "the pin could not be removed");
+          throw new Error(data.error || "Could not unpin this poem.");
         }
         remoteWall = remoteWall.filter((entry) => entry.id !== item.id);
         delete wallTokens[item.id];
@@ -619,7 +602,7 @@
         rebuildWall();
       } catch (error) {
         button.disabled = false;
-        button.title = error.message || "the pin could not be removed";
+        button.title = error.message || "Could not unpin this poem.";
       }
     }
 
@@ -659,7 +642,7 @@
         renderReadingLinked(reading, item.analysis, tokens);
       } else {
         reading.classList.add("none");
-        reading.textContent = "No close reading was kept with this corpse.";
+        reading.textContent = "No reading saved.";
       }
       readingPane.append(head, reading);
       pin.appendChild(readingPane);
@@ -700,7 +683,7 @@
       if (WALL_CAN_RENAME && item.remote && wallTokens[item.id]) {
         const rename = document.createElement("button");
         rename.type = "button";
-        rename.textContent = "rename";
+        rename.textContent = "Change name";
         rename.addEventListener("click", () => openRename(item));
         controls.appendChild(rename);
       }
@@ -708,16 +691,16 @@
       if (WALL_CAN_EDIT && item.remote && wallTokens[item.id]) {
         const edit = document.createElement("button");
         edit.type = "button";
-        edit.textContent = "edit";
+        edit.textContent = "Edit";
         edit.addEventListener("click", () => openEdit(item));
         controls.appendChild(edit);
         if (CFG.endpoint) {
           const left = CadavreCore.READINGS_PER_POEM - readingsUsed(item.id);
           const reread = document.createElement("button");
           reread.type = "button";
-          reread.textContent = rereading.has(item.id) ? "reading…" : "read it again";
+          reread.textContent = rereading.has(item.id) ? "Reading…" : "Read again";
           reread.disabled = left <= 0 || rereading.has(item.id);
-          reread.title = left > 0 ? `${left} more reading${left === 1 ? "" : "s"} for this corpse` : "three readings is the limit";
+          reread.title = left > 0 ? `${left} reading${left === 1 ? "" : "s"} left` : "Three-reading limit reached";
           reread.addEventListener("click", () => rereadWallItem(item, reread));
           controls.appendChild(reread);
         }
@@ -726,7 +709,7 @@
       if (item.local || wallTokens[item.id]) {
         const unpin = document.createElement("button");
         unpin.type = "button";
-        unpin.textContent = "unpin";
+        unpin.textContent = "Unpin";
         unpin.addEventListener("click", () => unpinWallItem(item, unpin));
         controls.appendChild(unpin);
       }
@@ -766,13 +749,13 @@
       if (!name) {
         status.hidden = false;
         status.classList.add("err");
-        status.textContent = "give the pin a name";
+        status.textContent = "Enter a name.";
         return;
       }
       confirm.disabled = true;
       status.hidden = false;
       status.classList.remove("err");
-      status.textContent = "renaming…";
+      status.textContent = "Saving…";
       try {
         const response = await fetch(`${WALL_API}/${encodeURIComponent(item.id)}/rename`, {
           method: "POST",
@@ -780,14 +763,14 @@
           body: JSON.stringify({ deleteToken: wallTokens[item.id], name }),
         });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || "the pin could not be renamed");
+        if (!response.ok) throw new Error(data.error || "Could not change the name.");
         const index = remoteWall.findIndex((entry) => entry.id === item.id);
         if (index >= 0) remoteWall[index] = { ...remoteWall[index], name: data.name || name };
         el("renameDialog").close();
         rebuildWall();
       } catch (error) {
         status.classList.add("err");
-        status.textContent = error.message || "the pin could not be renamed";
+        status.textContent = error.message || "Could not change the name.";
       } finally {
         confirm.disabled = false;
       }
@@ -816,7 +799,7 @@
         body: JSON.stringify({ deleteToken: wallTokens[item.id], ...fields }),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "the pin could not be edited");
+      if (!response.ok) throw new Error(data.error || "Could not save changes.");
       const index = remoteWall.findIndex((entry) => entry.id === item.id);
       if (index >= 0) remoteWall[index] = { ...remoteWall[index], poem: data.poem, analysis: data.analysis, title: data.title };
       return data;
@@ -832,20 +815,20 @@
       if (!lines.some(Boolean)) {
         status.hidden = false;
         status.classList.add("err");
-        status.textContent = "a corpse needs at least one line";
+        status.textContent = "Add at least one line.";
         return;
       }
       confirm.disabled = true;
       status.hidden = false;
       status.classList.remove("err");
-      status.textContent = "saving…";
+      status.textContent = "Saving…";
       try {
         await saveWallEdit(item, { poem: lines.join("\n"), title: el("editTitle").value.trim() });
         el("editDialog").close();
         rebuildWall();
       } catch (error) {
         status.classList.add("err");
-        status.textContent = error.message || "the pin could not be edited";
+        status.textContent = error.message || "Could not save changes.";
       } finally {
         confirm.disabled = false;
       }
@@ -861,7 +844,7 @@
       if (!CFG.endpoint || !wallTokens[item.id] || readingsUsed(item.id) >= CadavreCore.READINGS_PER_POEM) return;
       rereading.add(item.id);
       button.disabled = true;
-      button.textContent = "reading…";
+      button.textContent = "Reading…";
       try {
         const current = remoteWall.find((entry) => entry.id === item.id) || item;
         const response = await fetch(CFG.endpoint, {
@@ -877,15 +860,15 @@
         }
         const data = await response.json().catch(() => { throw CadavreCore.modelError(502); });
         const analysis = CadavreCore.stripPoemFromReading((data.choices?.[0]?.message?.content ?? "").trim(), current.poem);
-        if (!analysis) throw new Error("the reading didn’t arrive");
+        if (!analysis) throw new Error("Reading unavailable.");
         await saveWallEdit(item, { analysis });
         noteReadingUsed(item.id);
         wallView(item).voteError = "";
       } catch (error) {
         // asked once; the poem and its kept reading stay as they were
         wallView(item).voteError = error.kind
-          ? `the reading didn’t arrive: ${CadavreCore.failurePlan(error, CadavreCore.MAX_AUTO_RETRIES).message.replace(". your words are kept", "")}`
-          : error.message || "the reading didn’t arrive";
+          ? `Reading unavailable: ${CadavreCore.failurePlan(error, CadavreCore.MAX_AUTO_RETRIES).message.replace(". Your words are kept", "")}`
+          : error.message || "Reading unavailable.";
       } finally {
         rereading.delete(item.id);
         rebuildWall();
@@ -902,10 +885,10 @@
       const list = el("wallList");
       list.innerHTML = "";
       el("wallNote").textContent = legacyWall.length
-        ? "pinned from any table, newest first, plus earlier pins kept in this browser"
-        : "pinned from any table, newest first";
+        ? "Newest first · includes this browser’s pins"
+        : "Newest first";
       el("wallMore").hidden = !wallCursor;
-      if (!wall.length && !wallLoading) el("wallStatus").textContent = "Nothing is pinned yet. Play a round and pin the poem.";
+      if (!wall.length && !wallLoading) el("wallStatus").textContent = "No poems yet. Play, then pin a poem.";
       wall.forEach((item) => list.appendChild(renderWallItem(item)));
       // a link from the parlor names one pin; land on it once it exists
       if (!scrolledToHash && location.hash) {
@@ -922,7 +905,7 @@
       wallLoading = true;
       el("loadWallMore").disabled = true;
       el("wallStatus").classList.remove("err");
-      el("wallStatus").textContent = cursor ? "loading earlier corpses…" : "loading the wall…";
+      el("wallStatus").textContent = cursor ? "Loading more…" : "Loading…";
       try {
         const url = new URL(WALL_API, location.href);
         url.searchParams.set("limit", "40");
@@ -930,7 +913,7 @@
         const response = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" });
         const data = await response.json().catch(() => ({}));
         if (!response.ok || !Array.isArray(data.items)) {
-          throw new Error(data.error || "the shared wall is unavailable");
+          throw new Error(data.error || "Wall unavailable.");
         }
         if (cursor) {
           const seen = new Set(remoteWall.map((item) => item.id));
@@ -941,7 +924,7 @@
         wallCursor = data.nextCursor || null;
         el("wallStatus").textContent = "";
       } catch (error) {
-        el("wallStatus").textContent = error.message || "the shared wall is unavailable";
+        el("wallStatus").textContent = error.message || "Wall unavailable.";
         el("wallStatus").classList.add("err");
       } finally {
         wallLoading = false;

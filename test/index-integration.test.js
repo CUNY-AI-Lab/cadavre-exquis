@@ -79,7 +79,7 @@ test("the parlor previews the newest three pins whole, as wall.html sets them, a
   assert.match(html, /grid-template-columns: minmax\(0, 1fr\) minmax\(0, 2fr\); grid-template-areas: "poem reading" "meta meta"/);
   assert.match(html, /\.pin-reading-pane \{ grid-area: reading; border-left/);
   assert.match(html, /renderReadingLinked\(reading, item\.analysis, tokens\)/);
-  assert.match(html, /No close reading was kept with this corpse\./);
+  assert.match(html, /No reading saved\./);
   assert.match(html, /class="nav-link" href="wall\.html">View wall<\/a>/);
   assert.match(html, /class="solo-link" href="ui\/corpse\.html">Play solo<\/a>/);
   assert.match(html, /\.stage\.is-playing ~ \.solo, \.stage\.is-playing ~ \.wall \{ display: none; \}/);
@@ -137,8 +137,8 @@ test("each table setting's accessible name contains its visible label", () => {
   assert.match(html, /<span class="setting-label">Model turn<\/span>\s*<select id="modelSlot" aria-label="Model turn">/);
 });
 
-test("the table says what to do before anything is asked of the player", () => {
-  assert.match(html, /<section class="intro"[^>]*>[\s\S]*?Only the latest line shows until you reveal the poem\.[\s\S]*?<\/section>/);
+test("the introduction describes the game before setup", () => {
+  assert.match(html, /<section class="intro"[^>]*>[\s\S]*?fold it to hide earlier turns[\s\S]*?language model[\s\S]*?<\/section>/);
   assert.match(html, /start\.textContent = ready \? "Begin" : "Connecting…";/);
   assert.doesNotMatch(html, /ready before the first fold/);
 });

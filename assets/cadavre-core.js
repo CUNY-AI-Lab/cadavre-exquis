@@ -310,13 +310,13 @@ Write one paragraph of 2–4 concrete sentences. Quote specific words and descri
   }
 
   const FAILURE_MESSAGES = {
-    network: "the line to the other hand dropped. your words are kept",
-    unavailable: "the other hand is away from the table. your words are kept",
-    timeout: "the other hand took too long. your words are kept",
-    limit: "too many turns at once. the table needs a minute",
-    budget: "the parlor has spent today's budget. play resumes tomorrow",
-    signin: "your CUNY sign-in ended. sign in again, then try once more",
-    refused: "this turn could not be sent as written",
+    network: "Connection lost. Your words are kept",
+    unavailable: "Model unavailable. Your words are kept",
+    timeout: "Model timed out. Your words are kept",
+    limit: "Too many turns. Try again in a minute",
+    budget: "Daily limit reached. Try again tomorrow",
+    signin: "Sign in to CUNY again, then retry",
+    refused: "This turn could not be sent",
   };
 
   function failurePlan(error, attempt = 0) {

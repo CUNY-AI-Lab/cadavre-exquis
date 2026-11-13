@@ -7,7 +7,7 @@ const vm = require("node:vm");
 const html = fs.readFileSync(path.join(__dirname, "../ui/corpse.html"), "utf8");
 
 test("the open sheet warms a verified route before accepting a first turn", () => {
-  assert.match(html, /id="entry"[\s\S]*placeholder="warming the other hand…" disabled/);
+  assert.match(html, /id="entry"[\s\S]*placeholder="Connecting…" disabled/);
   assert.match(html, /readyEndpoint: REMOTE_API \+ "\/ready"/);
   assert.match(html, /model: "ollama:deepseek-v4-flash"/);
   assert.match(html, /async function warmSelectedModel/);
@@ -62,12 +62,12 @@ test("the open sheet's ghost cue streams, erases, and takes the other hand's cue
   assert.match(html, /shown--; cueTimer = setTimeout\(tick, CUE_ERASE\)/);
   assert.match(html, /else cueTimer = setTimeout\(nextCue, CUE_PAUSE\)/);
   assert.match(html, /prefers-reduced-motion: reduce/);
-  assert.match(html, /"warming and verifying…";\n\s*askForCues\(\);.*\n/);
+  assert.match(html, /"Checking model…";\n\s*askForCues\(\);.*\n/);
   assert.match(html, /entry\.disabled = false;\n\s*askForCues\(\);.*\n\s*nextCue\(\);/);
   assert.match(html, /Offer ten cues in the spirit of/);
   assert.match(html, /cues = fresh\.concat\(CUE_REMINDERS\); cueIndex = 0; cuesFromModel = true;/);
   assert.match(html, /if \(isModel\) nextCue\(\);/);
-  assert.match(html, /<div id="hint">Enter hands the line to the other hand\. A single period closes the poem\.<\/div>/);
+  assert.match(html, /<div id="hint">Enter to add a line\. A single period ends the poem\.<\/div>/);
   assert.doesNotMatch(html, /entry\.placeholder = "one or two words"|One or two words, then Enter|WORD_CAP/);
 });
 
@@ -75,7 +75,7 @@ test("the poem editor grows to the poem instead of scrolling inside itself", () 
   assert.match(html, /#poem-edit\{[^}]*resize:none; overflow:hidden;/);
   assert.match(html, /poemEdit\.style\.height = poemEdit\.scrollHeight \+ "px"/);
   assert.match(html, /poemEdit\.addEventListener\("input", growEditor\)/);
-  assert.match(html, /editBtn\.textContent = "done editing";\n\s*growEditor\(\);/);
+  assert.match(html, /editBtn\.textContent = "Done";\n\s*growEditor\(\);/);
 });
 
 test("the open sheet's warm-up is bounded, and a closed poem reopens closed without a new reading", () => {
