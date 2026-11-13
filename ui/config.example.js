@@ -1,8 +1,9 @@
-// Copy to config.local.js only when you need a local or private override.
+// Copy to config.local.js only to opt into this local endpoint and model.
+// Local/file previews have no automatic connection or model.
 // Published pages work without this file: they use the inference-arcade.com
 // proxy and receive its model list from /api/cadavre/models.
 window.CORPSE_CONFIG = {
-  // Direct multi-LoRA vLLM connection for local play.
+  // Explicit multi-LoRA vLLM connection for local play, not an app default.
   endpoint: "http://127.0.0.1:1234/v1/chat/completions",
   readyEndpoint: "",
   wallEndpoint: "",       // parlor only: same-origin wall API, e.g. "/api/cadavre/wall" (default: inference-arcade.com)

@@ -82,7 +82,7 @@ test("the parlor previews the newest three pins whole, as wall.html sets them, a
   assert.match(html, /No reading saved\./);
   assert.match(html, /class="nav-link" href="wall\.html">View wall<\/a>/);
   assert.match(html, /class="solo-link" href="ui\/corpse\.html">Play solo<\/a>/);
-  assert.match(html, /\.stage\.is-playing ~ \.solo, \.stage\.is-playing ~ \.wall \{ display: none; \}/);
+  assert.match(html, /\.stage\.is-playing ~ \.wall \{ display: none; \}/);
   assert.match(html, /wall\.html#pin-\$\{encodeURIComponent\(item\.id\)\}/);
   assert.match(html, /wallTokens\[data\.item\.id\] = data\.deleteToken/);
   assert.match(html, /showPinned\(data\.item\)/);

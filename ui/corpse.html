@@ -278,10 +278,10 @@ const REMOTE_API = location.hostname === "inference-arcade.com"
   ? "/api/cadavre"
   : "https://inference-arcade.com/api/cadavre";
 const DEFAULTS = LOCAL_PAGE ? {
-  endpoint: "http://127.0.0.1:1234/v1/chat/completions",
+  endpoint: "",
   readyEndpoint: "",
   modelsEndpoint: "",
-  model: "exquisite-corpse",
+  model: "",
   apiKey: "",
 } : {
   endpoint: REMOTE_API + "/chat",
@@ -531,6 +531,7 @@ function acceptReadyModel(data, status){
 }
 
 async function warmSelectedModel({ force = false } = {}){
+  if(!CFG.endpoint || !CFG.model) return requireConnection();
   const directConnection = (!CFG.authenticated && params.has("endpoint")) || !CFG.readyEndpoint;
   if(directConnection) return acceptReadyModel(null, "Ready");
   if(!force && modelReadyFor === CFG.model) return { ready:true, model:CFG.model, cached:true };
@@ -648,7 +649,16 @@ function selectRequestedModel(){
   if(!Array.from(modelRouteEl.options).some(o=>o.value===CFG.model)){const option=document.createElement('option');option.value=CFG.model;option.textContent=CFG.model+' (selected model)';modelRouteEl.append(option);}
   modelRouteEl.value=CFG.model;
 }
+function requireConnection(){
+  setSingleModelOption(CFG.model || "No model selected", "");
+  entry.disabled = true;
+  entry.placeholder = "";
+  $("send-line").disabled = true;
+  note('<a href="https://cadavre.ailab-452.workers.dev/play/">Open hosted game</a>');
+  return null;
+}
 async function loadModelOptions(){
+  if(!CFG.endpoint || (!CFG.model && !CFG.modelsEndpoint)) return requireConnection();
   const customConnection = !CFG.authenticated && LOCAL_PAGE && (params.has("endpoint") || params.has("model"));
   if(!CFG.modelsEndpoint || customConnection){
     const endpointUrl = new URL(CFG.endpoint, location.href);
@@ -656,7 +666,7 @@ async function loadModelOptions(){
       && ["127.0.0.1", "localhost"].includes(endpointUrl.hostname)
       && endpointUrl.port === "1234";
     setSingleModelOption(
-      directLocal ? "Exquisite Corpse — local vLLM" : CFG.model,
+      CFG.model,
       directLocal ? "Local vLLM" : "Configured model"
     );
     await warmSelectedModel();

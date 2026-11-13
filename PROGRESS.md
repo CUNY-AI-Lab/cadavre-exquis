@@ -11,14 +11,15 @@ updates counts, and commits. Keep it honest — no checkbox ticked without evide
 
 ## Current Worker destination
 
-### Compact shared interface — 2026-11-12 (local, not deployed)
+### Compact interface and restored introduction — 2026-11-13 (local, not deployed)
 
-- Condensed About from 94 words to 40 while preserving its high-level definition and sentence structure. Removed repeated instructions, the epigraph and redundant field hints; shortened setup, turn, reveal and pin labels while retaining model attribution.
-- Setup controls share a row on desktop and use a full-width model picker above three compact fields on phones. Solo is a single link, with no explanatory sentence. Controls retain 44px minimum targets.
-- Local Chromium checks at 1280, 390 and 320px cover begin, submit, model reply, refresh/resume, reveal/cancel, reveal/confirm, close reading, editing with a notice to refresh the reading, and play again. Scripted model replies and wall data were used; no live inference or signed-in saves were tested. Setup text counts, including model options, fell from 279 to 93 words; Begin is visible without scrolling at all three widths.
-- The full copy pass also covers Solo, the wall, pin/edit dialogs and save/recovery messages. Solo and wall browser checks pass at 1280 and 390px, including menus, writing, finish/read, pin cancellation, wall cards, edit/name dialog cancellation and the empty wall. Mobile Add line retains a 44px target. Recovery instructions and model attribution remain; the existing reading is explicitly identified as needing an update after a poem edit. Model prompt blocks compare unchanged against the live baseline.
-- All 47 page/core, 7 Python proxy and 40 Worker tests pass, along with asset build, generated types, TypeScript and the deployment dry run. Existing copy assertions were updated. Corpus, training, model routing and storage code are unchanged.
-- Candidate branch: `dev/cadavre-compact`, based on the verified live release `a308095`. Screenshots, before/after copy, patch and checks: `~/.local/share/cail-change-records/2026-11-12-cadavre-compact/`. The user explicitly requested approval before deployment. Not pushed or deployed.
+- Restored the requested “Parisian parlor game” framing, “players contribute,” and the exact sentence “This version seats a language model at the table.” A concise How to play explains turns, the latest-line view and revealing the poem with its reading. About and directions sit side by side on desktop and stack on phones.
+- Begin and Play solo share one action row; Play solo remains available after revealing. Setup uses four desktop columns and a full-width model picker above three fields on phones. Controls retain 44px minimum targets, and the full revealed poem remains unclipped.
+- The copy pass covers setup, Solo, wall, menus/dialogs and save/recovery messages. Model attribution, ownership and recovery instructions remain; editing a poem identifies the existing reading as needing an update. Model prompt blocks are unchanged from the live baseline.
+- Removed the implicit local Exquisite Corpse model/endpoint from both pages. Unconfigured file/local previews show no selected model, disable writing and link to the hosted game. Explicit endpoint/model pairs remain available; the Worker-supplied DeepSeek V4.1 Flash default is unchanged. Unconfigured previews preserve saved drafts without resuming them.
+- Local Chromium checks at 1280, 390 and 320px cover begin, submit, model reply, refresh/resume, reveal/cancel, reveal/confirm, reading, editing and play again. Begin and Play solo share a row at every width; no overflow or console errors. Earlier Solo and wall checks also pass at 1280/390px. Scripted replies and wall fixtures were used; no live inference or signed-in saves were tested.
+- Validation: 56 page/core tests, 7 Python proxy tests and 40 Worker tests pass (103 total), along with the asset build, generated types and TypeScript. Raw-file checks confirm no model requests or false Ready state without config; explicit local selections work, and a seeded draft is preserved with resume blocked until configured.
+- Candidate branch: `dev/cadavre-compact`, based on verified live source `a308095`. Exact test receipts, screenshots, before/after copy and patch: `~/.local/share/cail-change-records/2026-11-12-cadavre-compact/`. The user explicitly requested approval before deployment. Not pushed or deployed.
 
 ### Ten selectable registry models — 2026-11-12
 

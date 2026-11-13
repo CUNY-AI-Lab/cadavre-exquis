@@ -14,16 +14,16 @@ system prompts, so they work with the tuned Gemma or an Ollama Cloud model.
 ## Run locally
 
 ```bash
-cp ui/config.example.js ui/config.local.js   # optional local override
+cp ui/config.example.js ui/config.local.js   # explicit local endpoint and model
 ./ui/serve.sh                                # http://localhost:8800/
                                              # http://localhost:8800/ui/corpse.html
 ```
 
-Serve from `localhost`, rather than `file://`, and start the multi-LoRA vLLM
-host with `./scripts/vllm_serve.sh`. The local default connects directly to
-`http://127.0.0.1:1234/v1/chat/completions` with model
-`exquisite-corpse`. Because the local default has no model catalog, each page
-shows one direct local vLLM choice.
+Local and `file://` previews have no default connection or model. To play,
+open the hosted game or explicitly configure an endpoint and model in
+`ui/config.local.js`. The example opts into the local vLLM adapter; start it
+with `./scripts/vllm_serve.sh` and serve the pages over `localhost` for CORS.
+The hosted Worker supplies its own default, DeepSeek V4.1 Flash, and model catalog.
 
 ## Play through the CAIL Gateway
 
@@ -90,8 +90,9 @@ never put them in a URL, committed source, browser storage, or logs.
 
 The most specific setting wins:
 
-1. Environment-aware defaults: direct vLLM on localhost; proxy chat and model
-   catalog on published hosts.
+1. Environment-aware defaults: no connection on local/file previews; proxy
+   chat and model catalog on published hosts. The canonical Worker supplies
+   its same-origin configuration.
 2. `ui/config.local.js`, when a local or private override is needed.
 3. `?endpoint=…&model=…` for one visit. These values are never persisted.
 

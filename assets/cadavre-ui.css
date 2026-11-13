@@ -44,7 +44,8 @@ body[data-surface=shared] .page { padding:84px max(16px,3vw) max(24px,env(safe-a
 body[data-surface=shared] .masthead { padding-bottom:16px; }
 body[data-surface=shared] .brand { flex:0 1 26rem; }
 body[data-surface=shared] .stage { padding-top:16px; }
-body[data-surface=shared] .intro { max-width:40rem; font-size:1.0625rem; line-height:1.5; }
+body[data-surface=shared] .intro { display:grid; grid-template-columns:1.15fr 1fr; gap:24px; max-width:none; font-size:1.0625rem; line-height:1.5; }
+body[data-surface=shared] .intro-how h2 { margin-bottom:4px; font-size:1rem; font-weight:500; color:var(--bone); }
 body[data-surface=shared] .table { max-width:none; margin-top:20px; }
 body[data-surface=shared] .table-setting { grid-template-columns:minmax(0,2.4fr) repeat(3,minmax(0,1fr)); align-items:end; gap:16px; }
 body[data-surface=shared] .setting-hint { display:inline; font-size:.8125rem; }
@@ -54,7 +55,6 @@ body[data-surface=shared] .model-readiness:empty { display:none; }
 body[data-surface=shared] .table-actions .primary { flex:0 0 auto; width:auto; }
 body[data-surface=shared] .setting-field { min-width:0; }
 body[data-surface=shared] select { max-width:100%; border-radius:0; }
-body[data-surface=shared] .solo { margin-top:20px; padding-top:16px; border-top:1px solid var(--crease-soft); justify-content:flex-start; gap:8px 12px; }
 body[data-surface=shared] .wall { margin-top:24px; padding-top:20px; }
 body[data-surface=shared] footer { margin-top:24px; padding-top:12px; }
 .reading,#reading { font-family:var(--suite-font); font-size:1.0625rem; line-height:1.65; }
@@ -67,6 +67,7 @@ body[data-surface=shared] footer { margin-top:24px; padding-top:12px; }
   #hint { font-size:.9375rem!important; }
   #panel .panel-header { top:-20px; }
   body[data-surface=shared] .brand { flex:none; }
+  body[data-surface=shared] .intro { grid-template-columns:1fr; gap:12px; }
   body[data-surface=shared] .table-setting { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
   body[data-surface=shared] .model-route { grid-column:1/-1; }
   body[data-surface=shared] .setting-hint { display:block; }

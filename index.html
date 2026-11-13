@@ -118,7 +118,7 @@
 
     .stage.is-playing .intro, .stage.is-revealed .intro { display: none; }
     /* while the sheet is folding, the page holds nothing else */
-    .stage.is-playing ~ .solo, .stage.is-playing ~ .wall { display: none; }
+    .stage.is-playing ~ .wall { display: none; }
 
     /* ── the table ──────────────────────────────────────────────────────── */
     .table { max-width: var(--measure); margin-top: 1.8rem; }
@@ -378,16 +378,6 @@
       .reveal-foot { grid-area: foot; padding-top: 0.4rem; border-top: 1px solid var(--crease-soft); }
     }
 
-    /* ── the open sheet: solo play, one step from the table ─────────────── */
-    .solo {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem 2rem;
-      margin-top: clamp(2.2rem, 5vh, 3.5rem);
-    }
-
     /* the two links off the table, set as buttons like "begin" */
     .solo-link, .nav-link {
       display: inline-block;
@@ -600,7 +590,11 @@
 
     <main class="stage" id="stage">
       <section class="intro" id="introSec" aria-label="about the game">
-        <p><strong>Exquisite Corpse</strong> is a parlor game in which players contribute words or images to a sheet, fold it to hide earlier turns, and pass it on. This version adds a language model and a close reading of the finished poem.</p>
+        <p><strong>Exquisite Corpse</strong> is a Parisian parlor game in which players contribute words or images to a sheet of paper, fold it to hide earlier turns, and pass it on. This version seats a language model at the table.</p>
+        <div class="intro-how">
+          <h2>How to play</h2>
+          <p>Set the word limit, select Begin, and take turns contributing a line. Only the latest line shows. Select Reveal poem to end the round and unfold the poem with a close reading.</p>
+        </div>
       </section>
 
       <section class="table" id="tableSec" aria-label="Game settings">
@@ -640,6 +634,7 @@
         </div>
         <div class="table-actions">
           <button id="startBtn" class="primary" disabled>Connecting…</button>
+          <a class="solo-link" href="ui/corpse.html">Play solo</a>
           <button id="resumeBtn" class="quiet" type="button" hidden>Resume poem</button>
           <span id="modelReadiness" class="model-readiness" role="status" aria-live="polite"></span>
         </div>
@@ -677,6 +672,7 @@
         <div class="reveal-foot">
           <div class="reveal-actions">
             <button id="againBtn" class="primary">Play again</button>
+            <a class="solo-link" href="ui/corpse.html">Play solo</a>
             <details class="actions-menu"><summary>Poem options</summary><div class="menu-items">
               <button id="editPoemBtn">Edit poem</button><button id="rereadBtn" disabled>Read again</button>
               <button id="exportMdBtn">Download Markdown</button><button id="printBtn">Print</button><button id="pinBtn">Pin to the wall</button>
@@ -687,10 +683,6 @@
         <div class="pinned" id="pinned" hidden role="status" aria-live="polite"></div>
       </section>
     </main>
-
-    <section class="solo" id="soloSec" aria-label="the open sheet">
-      <a class="solo-link" href="ui/corpse.html">Play solo</a>
-    </section>
 
     <section class="wall" id="wallSec" hidden aria-label="the wall">
       <div class="wall-head">
@@ -739,10 +731,10 @@
       ? "/api/cadavre"
       : "https://inference-arcade.com/api/cadavre";
     const DEFAULTS = LOCAL_PAGE ? {
-      endpoint: "http://127.0.0.1:1234/v1/chat/completions",
+      endpoint: "",
       readyEndpoint: "",
       modelsEndpoint: "",
-      model: "exquisite-corpse",
+      model: "",
       apiKey: "",
     } : {
       endpoint: REMOTE_API + "/chat",
@@ -1208,7 +1200,19 @@ Return only ${capPhrase()}. Use plain text without a label, explanation, alterna
       menuLoaded = true;
     }
 
+    function requireConnection() {
+      setSingleModelOption(CFG.model ? modelLabel(CFG.model) : "No model selected");
+      setModelReadiness("", false);
+      el("startBtn").textContent = "Begin";
+      const link = document.createElement("a");
+      link.href = "https://cadavre.ailab-452.workers.dev/";
+      link.textContent = "Open hosted game";
+      el("modelReadiness").appendChild(link);
+      return null;
+    }
+
     async function loadModelOptions() {
+      if (!CFG.endpoint || (!CFG.model && !CFG.modelsEndpoint)) return requireConnection();
       const custom = !CFG.authenticated && LOCAL_PAGE && (params.has("endpoint") || params.has("model"));
       if (!CFG.modelsEndpoint || custom) {
         setSingleModelOption();
@@ -1255,6 +1259,7 @@ Return only ${capPhrase()}. Use plain text without a label, explanation, alterna
     }
 
     async function warmSelectedModel({ force = false } = {}) {
+      if (!CFG.endpoint || !CFG.model) return requireConnection();
       const directConnection = (!CFG.authenticated && params.has("endpoint")) || !CFG.readyEndpoint;
       if (directConnection) return acceptReadyModel(null, "Ready");
       if (!force && modelReadyFor === CFG.model) {
@@ -1640,13 +1645,14 @@ Return only ${capPhrase()}. Use plain text without a label, explanation, alterna
     function offerDraft() {
       const draft = readDraft();
       const button = el("resumeBtn");
-      button.hidden = !draft;
+      button.hidden = !draft || !CFG.endpoint || !CFG.model;
       if (draft) {
         const n = draft.contributions.length;
         button.textContent = `Resume (${n} line${n === 1 ? "" : "s"})`;
       }
     }
     function resumeDraft() {
+      if (!CFG.endpoint || !CFG.model) { offerDraft(); return; }
       const draft = readDraft();
       if (!draft) { offerDraft(); return; }
       ({ players, modelSeat, maxWords } = draft);
