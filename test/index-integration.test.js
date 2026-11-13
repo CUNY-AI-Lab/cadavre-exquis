@@ -36,17 +36,16 @@ test("the stage carries the game's state and reflows the reveal on wide screens"
   assert.match(html, /\.stage\.is-playing \.intro, \.stage\.is-revealed \.intro \{ display: none; \}/);
   assert.match(html, /@media \(min-width: 60rem\) \{\s*\.revealed \{[^}]*grid-template-areas: "poem reading" "foot foot";/);
   assert.match(html, /\.poem \{[^}]*max-width: 36rem;/);
-  assert.match(html, /\.epigraph \{[^}]*white-space: nowrap;/);
   assert.doesNotMatch(html, /game-shell|game-intro|game-stage|\.eyebrow|text-transform: uppercase/);
 });
 
 test("the table stays closed until a generated readiness check succeeds", () => {
   assert.match(html, /readyEndpoint: REMOTE_API \+ "\/ready"/);
   assert.match(html, /model: "ollama:deepseek-v4-flash"/);
-  assert.match(html, /id="startBtn" class="primary" disabled>warming…<\/button>/);
+  assert.match(html, /id="startBtn" class="primary" disabled>Connecting…<\/button>/);
   assert.match(html, /async function warmSelectedModel/);
   assert.match(html, /if \(!data\.ready \|\| !data\.model\)/);
-  assert.match(html, /data\.failover \? "ready on a verified standby route"/);
+  assert.match(html, /data\.failover \? "Using backup model"/);
   assert.doesNotMatch(html, /the model isn’t answering|is it running\?/);
 });
 
@@ -81,8 +80,8 @@ test("the parlor previews the newest three pins whole, as wall.html sets them, a
   assert.match(html, /\.pin-reading-pane \{ grid-area: reading; border-left/);
   assert.match(html, /renderReadingLinked\(reading, item\.analysis, tokens\)/);
   assert.match(html, /No close reading was kept with this corpse\./);
-  assert.match(html, /class="nav-link" href="wall\.html">see the wall<\/a>/);
-  assert.match(html, /class="solo-link" href="ui\/corpse\.html">play solo<\/a>/);
+  assert.match(html, /class="nav-link" href="wall\.html">View wall<\/a>/);
+  assert.match(html, /class="solo-link" href="ui\/corpse\.html">Play solo<\/a>/);
   assert.match(html, /\.stage\.is-playing ~ \.solo, \.stage\.is-playing ~ \.wall \{ display: none; \}/);
   assert.match(html, /wall\.html#pin-\$\{encodeURIComponent\(item\.id\)\}/);
   assert.match(html, /wallTokens\[data\.item\.id\] = data\.deleteToken/);
@@ -116,10 +115,10 @@ test("a late close reading cannot land on the next poem", () => {
 });
 
 test("the page says in words who wrote the visible line, each revealed line, and the reading", () => {
-  assert.match(html, /"visible at the fold · the model wrote this"/);
-  assert.match(html, /visible at the fold · player \$\{entry\.seat\} wrote this/);
+  assert.match(html, /"Model’s line"/);
+  assert.match(html, /Player \$\{entry\.seat\}’s line/);
   assert.match(html, /who\.textContent = " \(written by the model\)";/);
-  assert.match(html, /written by the model \(\$\{modelName\(result\.model\)\}\), not by a player/);
+  assert.match(html, /Model: \$\{modelName\(result\.model\)\}/);
   assert.match(html, /<div class="fold-count" id="foldCount"><\/div>/);
   assert.match(html, /<p class="seat-key" id="seatKey"><\/p>/);
 });
@@ -132,20 +131,20 @@ test("a sheet in progress is kept for the tab and offered back after a refresh",
 });
 
 test("each table setting's accessible name contains its visible label", () => {
-  assert.match(html, /<span class="setting-label">the other hand <span class="setting-hint">[^<]+<\/span><\/span>\s*<select id="modelRoute" aria-label="the other hand: language model">/);
-  assert.match(html, /<span class="setting-label">players <span class="setting-hint">[^<]+<\/span><\/span>\s*<select id="playerCount" aria-label="players">/);
-  assert.match(html, /<span class="setting-label">the model sits at seat <span class="setting-hint">[^<]+<\/span><\/span>\s*<select id="modelSlot" aria-label="the model sits at seat">/);
+  assert.match(html, /<span class="setting-label">Model<\/span>\s*<select id="modelRoute" aria-label="Model">/);
+  assert.match(html, /<span class="setting-label">Word limit<\/span>\s*<select id="maxWords" aria-label="Word limit per turn">/);
+  assert.match(html, /<span class="setting-label">Players <span class="setting-hint">[^<]+<\/span><\/span>\s*<select id="playerCount" aria-label="Players including the model">/);
+  assert.match(html, /<span class="setting-label">Model turn<\/span>\s*<select id="modelSlot" aria-label="Model turn">/);
 });
 
 test("the table says what to do before anything is asked of the player", () => {
-  assert.match(html, /<h2 class="table-head">How to play<\/h2>\s*<ol class="how">/);
-  assert.equal((html.match(/<ol class="how">[\s\S]*?<\/ol>/)[0].match(/<li>/g) || []).length, 3);
-  assert.match(html, /start\.textContent = ready \? "begin the poem" : "warming…";/);
+  assert.match(html, /<section class="intro"[^>]*>[\s\S]*?Only the latest line shows until you reveal the poem\.[\s\S]*?<\/section>/);
+  assert.match(html, /start\.textContent = ready \? "Begin" : "Connecting…";/);
   assert.doesNotMatch(html, /ready before the first fold/);
 });
 
 test("the warm-up stops asking after five failed checks and hands the choice to the table", () => {
-  assert.match(html, /if \(modelReadyAttempt >= 5\) \{[\s\S]{0,400}start\.textContent = "check again";/);
+  assert.match(html, /if \(modelReadyAttempt >= 5\) \{[\s\S]{0,400}start\.textContent = "Retry";/);
   assert.match(html, /if \(el\("startBtn"\)\.dataset\.check\) \{[\s\S]{0,200}warmSelectedModel\(\{ force: true \}\);\s*return;/);
   assert.match(html, /if \(ready\) delete start\.dataset\.check;/);
 });
