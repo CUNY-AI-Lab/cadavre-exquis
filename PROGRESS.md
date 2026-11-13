@@ -14,6 +14,7 @@ updates counts, and commits. Keep it honest — no checkbox ticked without evide
 ### Compact interface and approved introduction — 2026-11-13 (deployed `0499e58`)
 
 - Applied the complete user-supplied introduction verbatim as one full-width paragraph, ending “a close reading of its recorded contents.” Removed the separate How to play block. The solo toggle and dialog title now say “Menu.”
+- Follow-up spacing: the gap above the wall increases from 24px to 48–72px according to viewport width. Asset build and whitespace checks pass; release receipts remain in the change record.
 - Begin and Play solo share one action row; Play solo remains available after revealing. Setup uses four desktop columns and a full-width model picker above three fields on phones. Controls retain 44px minimum targets, and the full revealed poem remains unclipped.
 - The copy pass covers setup, Solo, wall, menus/dialogs and save/recovery messages. Model attribution, ownership and recovery instructions remain; editing a poem identifies the existing reading as needing an update. Model prompt blocks are unchanged from the live baseline.
 - Removed the implicit local Exquisite Corpse model/endpoint from both pages. Unconfigured shared previews show no selected model; Play solo opens the hosted game with its default model and settings. Opening an unconfigured solo file directly redirects to hosted `/play/`. Explicit endpoint/model pairs remain available; the Worker-supplied DeepSeek V4.1 Flash default is unchanged. Unconfigured previews preserve saved drafts without resuming them.

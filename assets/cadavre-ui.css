@@ -54,7 +54,7 @@ body[data-surface=shared] .model-readiness:empty { display:none; }
 body[data-surface=shared] .table-actions .primary { flex:0 0 auto; width:auto; }
 body[data-surface=shared] .setting-field { min-width:0; }
 body[data-surface=shared] select { max-width:100%; border-radius:0; }
-body[data-surface=shared] .wall { margin-top:24px; padding-top:20px; }
+body[data-surface=shared] .wall { margin-top:clamp(48px,6vw,72px); padding-top:20px; }
 body[data-surface=shared] footer { margin-top:24px; padding-top:12px; }
 .reading,#reading { font-family:var(--suite-font); font-size:1.0625rem; line-height:1.65; }
 #account-work [hidden] { display:none!important; }
