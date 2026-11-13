@@ -43,10 +43,14 @@ body[data-surface=solo] #panel-tab:hover,body[data-surface=solo] #panel-tab[aria
 body[data-surface=shared] .page { padding:84px max(16px,3vw) max(24px,env(safe-area-inset-bottom)); }
 body[data-surface=shared] .masthead { padding-bottom:16px; }
 body[data-surface=shared] .brand { flex:0 1 26rem; }
-body[data-surface=shared] .stage { padding-top:16px; }
-body[data-surface=shared] .intro { max-width:none; font-size:1.0625rem; line-height:1.5; }
-body[data-surface=shared] .table { max-width:none; margin-top:20px; }
-body[data-surface=shared] .table-setting { grid-template-columns:minmax(0,2.4fr) repeat(3,minmax(0,1fr)); align-items:end; gap:16px; }
+body[data-surface=shared] .stage { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center; gap:clamp(24px,4vw,48px); padding-top:0; }
+body[data-surface=shared] .stage.is-playing,body[data-surface=shared] .stage.is-revealed { display:block; }
+body[data-surface=shared] .stage.is-playing .introduction,body[data-surface=shared] .stage.is-revealed .introduction { margin-bottom:16px; }
+body[data-surface=shared] .introduction { min-width:0; }
+body[data-surface=shared] .intro { max-width:none; margin-top:16px; font-size:1.0625rem; line-height:1.5; }
+body[data-surface=shared] .table { min-width:0; max-width:none; margin-top:0; }
+body[data-surface=shared] .table-setting { grid-template-columns:repeat(3,minmax(0,1fr)); align-items:end; gap:16px; }
+body[data-surface=shared] .model-route { grid-column:1/-1; }
 body[data-surface=shared] .setting-hint { display:inline; font-size:.8125rem; }
 body[data-surface=shared] .table-actions { margin-top:16px; gap:10px; flex-wrap:wrap; }
 body[data-surface=shared] .model-readiness { min-height:0; margin:0; }
@@ -66,8 +70,8 @@ body[data-surface=shared] footer { margin-top:24px; padding-top:12px; }
   #hint { font-size:.9375rem!important; }
   #panel .panel-header { top:-20px; }
   body[data-surface=shared] .brand { flex:none; }
+  body[data-surface=shared] .stage { grid-template-columns:1fr; gap:24px; }
   body[data-surface=shared] .table-setting { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
-  body[data-surface=shared] .model-route { grid-column:1/-1; }
   body[data-surface=shared] .setting-hint { display:block; }
   .reveal-actions > .primary,.reveal-actions > .actions-menu { flex:1 1 140px; }
 }

@@ -11,6 +11,13 @@ updates counts, and commits. Keep it honest — no checkbox ticked without evide
 
 ## Current Worker destination
 
+### Equal-width introduction and settings — 2026-11-13 (local, awaiting approval)
+
+- Opening layout now puts the logo and exact approved description in the left half, with settings and actions in the right half. The model picker spans the right column; the remaining three settings share a row. Phones stack the two halves.
+- Playing/revealing switches the stage back to full width. The full paragraph, 48–72px gap above the wall, and existing game behavior are preserved.
+- Built assets and 17 existing shared-page checks pass. A local HTTP preview with scripted readiness/replies/wall data measured equal 465.6px columns at 1280px and stacked 343px columns at 390px, with no horizontal overflow. Begin, contribute/reply, reveal, reading and Play again passed; the revealed poem spans the full 979.2px desktop stage.
+- Preview and receipt: `~/.local/share/cail-change-records/2026-11-12-cadavre-compact/equal-columns-desktop.jpg` and `equal-columns-qa.json`. Not deployed; live source remains `32d5f13`. A new deployment approval is required by the earlier automatic approval review.
+
 ### Compact interface and approved introduction — 2026-11-13 (deployed `0499e58`)
 
 - Applied the complete user-supplied introduction verbatim as one full-width paragraph, ending “a close reading of its recorded contents.” Removed the separate How to play block. The solo toggle and dialog title now say “Menu.”
