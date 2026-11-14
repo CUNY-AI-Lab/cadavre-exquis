@@ -25,7 +25,7 @@
   // Rate-limit counters are shared account-wide by namespace_id, so these ids
   // are deliberately unusual and every key is prefixed "cadavre:".
   "ratelimits": [
-    { "name": "TURN_LIMIT", "namespace_id": "74101", "simple": { "limit": 20, "period": 60 } },
+    { "name": "TURN_LIMIT", "namespace_id": "74101", "simple": { "limit": 15, "period": 60 } },
     { "name": "READING_LIMIT", "namespace_id": "74102", "simple": { "limit": 6, "period": 60 } },
     { "name": "WALL_LIMIT", "namespace_id": "74103", "simple": { "limit": 5, "period": 60 } }
   ],
@@ -48,12 +48,15 @@
     // Public catalog of what the CAIL Gateway exposes; the page menu is drawn from it.
     "CAIL_CATALOG_URL": "https://tools.ailab.gc.cuny.edu/v1/catalog",
     "CAIL_GATEWAY_URL": "https://tools.ailab.gc.cuny.edu/v1",
-    // "workers-ai" offers only @cf/ models. A configured secret routes them through CAIL.
-    // "all" offers the active text registry through the server-side CAIL_GATEWAY_KEY.
-    "CADAVRE_MODEL_POLICY": "all",
     "CADAVRE_DEFAULT_MODEL": "deepseek-v4.1-flash-1017",
-    // Completion tokens per UTC day before the parlor rests until tomorrow.
+    // Guest limits (worker/src/guest-limits.ts). Guests play only GUEST_MODELS in
+    // worker/src/policy.ts; signed-in players keep the featured list.
+    // Prompt plus completion tokens per UTC day, all guests, before the parlor rests.
     "CADAVRE_DAILY_TOKEN_CEILING": "1500000",
+    // One connection's share of that day.
+    "CADAVRE_VISITOR_DAILY_TOKENS": "300000",
+    // Turns per connection per UTC hour (TURN_LIMIT above holds 15 a minute).
+    "CADAVRE_HOURLY_TURNS": "100",
     // Optional: an AI Gateway id on this account, so binding calls are logged there.
     "AI_GATEWAY_ID": ""
   }

@@ -4,6 +4,7 @@
 import { UpstreamError } from "./inference.ts";
 
 export const BUDGET_MESSAGE = "the parlor has spent today's budget; play resumes tomorrow";
+export const VISITOR_BUDGET_MESSAGE = "this table has used today's share of the parlor; sign in with CUNY Login to keep playing, or come back tomorrow";
 
 export type PublicFailure = { status: number; message: string; retryAfter?: number };
 
@@ -11,7 +12,7 @@ export function publicFailure(error: unknown): PublicFailure {
   const status = error instanceof UpstreamError ? error.status : 502;
   if (status === 429) {
     // Our own daily ceiling is final for the day; any other limit clears in about a minute.
-    if (error instanceof UpstreamError && error.message === BUDGET_MESSAGE) return { status, message: BUDGET_MESSAGE };
+    if (error instanceof UpstreamError && (error.message === BUDGET_MESSAGE || error.message === VISITOR_BUDGET_MESSAGE)) return { status, message: error.message };
     return { status, message: "too many requests; the table needs a minute", retryAfter: 60 };
   }
   if (status === 504) return { status, message: "the model took too long to answer" };

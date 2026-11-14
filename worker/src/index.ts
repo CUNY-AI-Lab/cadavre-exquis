@@ -20,9 +20,10 @@ import { signedIn, type SignedBindings } from "./signed-in.ts";
 import { Hono } from "hono";
 import { fetchGatewayModels, findRoute, toCatalog, type Catalog } from "./catalog.ts";
 import { configScript } from "./config.ts";
-import { BUDGET_MESSAGE, publicFailure } from "./failure.ts";
+import { BUDGET_MESSAGE, VISITOR_BUDGET_MESSAGE, publicFailure } from "./failure.ts";
 import { runOnBinding, runOnGateway, UpstreamError } from "./inference.ts";
-import { policyFromEnv } from "./policy.ts";
+import { guestPolicy } from "./policy.ts";
+import { DEFAULT_HOURLY_TURNS, DEFAULT_VISITOR_DAILY_TOKENS, hourWindow, hourlyTurnsMessage, limitFromEnv, reservedTokens, spentTokens } from "./guest-limits.ts";
 import { BadRequest, completionEnvelope, prepareChatBody, type ChatRequest } from "./shape.ts";
 import { WALL_LIMITS, type CadavreStore } from "./store.ts";
 import { ensureReady, requestForRoute, RouteHealth, withFallback } from './routes.ts';
@@ -51,7 +52,8 @@ function store(env: Bindings) {
 
 async function catalogFor(env: Bindings): Promise<Catalog> {
   const models = await fetchGatewayModels(env.CAIL_CATALOG_URL);
-  return toCatalog(models, env.CADAVRE_DEFAULT_MODEL, policyFromEnv(env.CADAVRE_MODEL_POLICY, Boolean(env.CAIL_GATEWAY_KEY)));
+  // Every route in this app is the guest path; signed-in play goes through signed-in.ts.
+  return toCatalog(models, env.CADAVRE_DEFAULT_MODEL, guestPolicy(Boolean(env.CAIL_GATEWAY_KEY)));
 }
 
 async function complete(env: Bindings, route: ReturnType<typeof findRoute> & object, request: ChatRequest, signal?: AbortSignal) {
@@ -59,15 +61,19 @@ async function complete(env: Bindings, route: ReturnType<typeof findRoute> & obj
   return runOnGateway(env.CAIL_GATEWAY_URL, env.CAIL_GATEWAY_KEY ?? "", route, request, 55_000, signal);
 }
 
-async function meteredCompletion(env: Bindings, route: ReturnType<typeof findRoute> & object, request: ChatRequest, signal?: AbortSignal) {
+async function meteredCompletion(env: Bindings, route: ReturnType<typeof findRoute> & object, request: ChatRequest, address: string, signal?: AbortSignal) {
   const day = today();
   const ledger = store(env);
-  const reservation = await ledger.reserveSpend(day, request.max_tokens, Number(env.CADAVRE_DAILY_TOKEN_CEILING) || 0);
-  if (!reservation.allowed) throw new UpstreamError(BUDGET_MESSAGE, 429);
+  const share = limitFromEnv(env.CADAVRE_VISITOR_DAILY_TOKENS, DEFAULT_VISITOR_DAILY_TOKENS);
+  // Prompt and completion both count: an estimate is reserved first, against
+  // the parlor's day and this connection's share of it.
+  const reserved = reservedTokens(request);
+  const reservation = await ledger.reserveSpend(day, reserved, Number(env.CADAVRE_DAILY_TOKEN_CEILING) || 0, address, share);
+  if (!reservation.allowed) throw new UpstreamError(reservation.scope === "visitor" ? VISITOR_BUDGET_MESSAGE : BUDGET_MESSAGE, 429);
   // Failed and timed-out requests may still incur usage. Keep the reservation
   // unless the provider reports actual usage, then settle before returning.
   const result = await complete(env, route, request, signal);
-  await ledger.settleSpend(day, request.max_tokens, result.usage.completion_tokens ?? request.max_tokens);
+  await ledger.settleSpend(day, reserved, spentTokens(request, result.usage), address, share);
   return result;
 }
 
@@ -85,12 +91,9 @@ app.get("/health", async (c) => {
     release: c.env.RELEASE,
     env: c.env.CAIL_LOG_ENV,
     inference: c.env.CAIL_GATEWAY_KEY ? "cail gateway" : "workers-ai binding" + (c.env.AI_GATEWAY_ID ? ` via AI Gateway ${c.env.AI_GATEWAY_ID}` : ""),
-    gatewayKey: Boolean(c.env.CAIL_GATEWAY_KEY),
-    policy: c.env.CADAVRE_MODEL_POLICY,
+    // Spend and limits are not published: they would help someone time a run at the budget.
     models: catalog.models.length,
     default: catalog.default,
-    spentToday: await store(c.env).spendToday(today()),
-    ceiling: Number(c.env.CADAVRE_DAILY_TOKEN_CEILING),
   }, 200, noStore);
 });
 
@@ -117,7 +120,7 @@ app.post("/api/cadavre/ready", async (c) => {
     return c.json({ ready: false, model, error: "too many requests; wait a minute" }, 429, { ...noStore, "Retry-After": "60" });
   }
   try {
-    const verdict = await ensureReady(routeHealth, catalog, model, (candidate, body, signal) => meteredCompletion(c.env, candidate, body, signal), c.req.raw.signal);
+    const verdict = await ensureReady(routeHealth, catalog, model, (candidate, body, signal) => meteredCompletion(c.env, candidate, body, visitor(c), signal), c.req.raw.signal);
     return c.json({ ready: true, model: verdict.route.id, provider: verdict.route.provider, cached: verdict.result.cached, failover: verdict.failover }, 200, noStore);
   } catch (err) {
     console.error("ready failed", model, err instanceof Error ? err.message : "unknown");
@@ -141,11 +144,16 @@ app.post("/api/cadavre/chat", async (c) => {
   if (await limited(limiter, `${request.max_tokens > 160 ? "reading" : "turn"}:${who}`)) {
     return c.json({ error: { message: "too many requests; the table needs a minute" } }, 429, { ...noStore, "Retry-After": "60" });
   }
+  const window = hourWindow();
+  const turn = await store(c.env).admitTurn(today(), window.hour, who, limitFromEnv(c.env.CADAVRE_HOURLY_TURNS, DEFAULT_HOURLY_TURNS));
+  if (!turn.allowed) {
+    return c.json({ error: { message: hourlyTurnsMessage(Math.ceil(window.retryAfter / 60)) } }, 429, { ...noStore, "Retry-After": String(window.retryAfter) });
+  }
 
   try {
     const verdict = await withFallback(routeHealth, catalog, route.id, async (candidate, signal) => {
       const body = requestForRoute(request, candidate);
-      return meteredCompletion(c.env, candidate, body, signal);
+      return meteredCompletion(c.env, candidate, body, who, signal);
     }, { signal: c.req.raw.signal });
     const { result } = verdict;
     return c.json({ ...completionEnvelope(verdict.route, result.content, result.usage, result.finishReason), failover: verdict.failover, requestedModel: route.id }, 200, noStore);

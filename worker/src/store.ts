@@ -53,6 +53,22 @@ CREATE TABLE IF NOT EXISTS spend (
   day TEXT PRIMARY KEY,
   completion_tokens INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS visitor_salt (
+  day TEXT PRIMARY KEY,
+  salt TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS visitor_spend (
+  day TEXT NOT NULL,
+  visitor TEXT NOT NULL,
+  tokens INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, visitor)
+);
+CREATE TABLE IF NOT EXISTS visitor_turns (
+  hour TEXT NOT NULL,
+  visitor TEXT NOT NULL,
+  turns INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (hour, visitor)
+);
 `;
 
 async function sha256(text: string): Promise<string> {
@@ -235,13 +251,59 @@ export class CadavreStore extends DurableObject<Env> {
 
   // -- spend ledger -----------------------------------------------------------
 
-  /** Reserve `tokens` against today's ceiling before generating. */
-  async reserveSpend(day: string, tokens: number, ceiling: number): Promise<{ allowed: boolean; total: number }> {
+  // Guests are counted by connection. The address is kept only as a hash keyed
+  // by a random salt that lives in this object and is replaced every UTC day,
+  // so the ledger can count a caller without being able to say who it was.
+  private visitorSalt(day: string): string {
+    this.ctx.storage.sql.exec("DELETE FROM visitor_salt WHERE day < ?", day);
+    this.ctx.storage.sql.exec("DELETE FROM visitor_spend WHERE day < ?", day);
+    this.ctx.storage.sql.exec("INSERT OR IGNORE INTO visitor_salt (day, salt) VALUES (?, ?)", day, randomToken(32));
+    return this.ctx.storage.sql.exec<{ salt: string }>("SELECT salt FROM visitor_salt WHERE day = ?", day).toArray()[0].salt;
+  }
+
+  private async visitorKey(day: string, address: string): Promise<string> {
+    return (await sha256(`${this.visitorSalt(day)}:${address}`)).slice(0, 32);
+  }
+
+  /** One guest turn against the hour. Counts only when allowed. */
+  async admitTurn(day: string, hour: string, address: string, limit: number): Promise<{ allowed: boolean; turns: number }> {
+    const visitor = await this.visitorKey(day, address);
+    // No awaits below: the check and the count happen together.
+    this.ctx.storage.sql.exec("DELETE FROM visitor_turns WHERE hour < ?", hour);
+    const row = this.ctx.storage.sql
+      .exec<{ turns: number }>("SELECT turns FROM visitor_turns WHERE hour = ? AND visitor = ?", hour, visitor)
+      .toArray()[0];
+    const turns = Number(row?.turns ?? 0);
+    if (turns >= limit) return { allowed: false, turns };
+    this.ctx.storage.sql.exec(
+      `INSERT INTO visitor_turns (hour, visitor, turns) VALUES (?, ?, 1)
+       ON CONFLICT (hour, visitor) DO UPDATE SET turns = turns + 1`,
+      hour, visitor,
+    );
+    return { allowed: true, turns: turns + 1 };
+  }
+
+  /** Reserve tokens against the parlor's day and this caller's share of it.
+   * The spend.completion_tokens column now holds prompt plus completion tokens. */
+  async reserveSpend(day: string, tokens: number, ceiling: number, address = "", visitorCeiling = 0): Promise<{ allowed: boolean; total: number; scope?: "parlor" | "visitor" }> {
+    const visitor = address && visitorCeiling > 0 ? await this.visitorKey(day, address) : "";
+    // No awaits below: both checks and both reservations happen together.
     const row = this.ctx.storage.sql
       .exec<{ completion_tokens: number }>("SELECT completion_tokens FROM spend WHERE day = ?", day)
       .toArray()[0];
     const current = Number(row?.completion_tokens ?? 0);
-    if (current + tokens > ceiling) return { allowed: false, total: current };
+    if (current + tokens > ceiling) return { allowed: false, total: current, scope: "parlor" };
+    if (visitor) {
+      const own = Number(this.ctx.storage.sql
+        .exec<{ tokens: number }>("SELECT tokens FROM visitor_spend WHERE day = ? AND visitor = ?", day, visitor)
+        .toArray()[0]?.tokens ?? 0);
+      if (own + tokens > visitorCeiling) return { allowed: false, total: current, scope: "visitor" };
+      this.ctx.storage.sql.exec(
+        `INSERT INTO visitor_spend (day, visitor, tokens) VALUES (?, ?, ?)
+         ON CONFLICT (day, visitor) DO UPDATE SET tokens = tokens + excluded.tokens`,
+        day, visitor, tokens,
+      );
+    }
     this.ctx.storage.sql.exec(
       `INSERT INTO spend (day, completion_tokens) VALUES (?, ?)
        ON CONFLICT (day) DO UPDATE SET completion_tokens = completion_tokens + excluded.completion_tokens`,
@@ -250,13 +312,18 @@ export class CadavreStore extends DurableObject<Env> {
     return { allowed: true, total: current + tokens };
   }
 
-  /** Replace the reservation with what the model actually used. */
-  async settleSpend(day: string, reserved: number, actual: number): Promise<void> {
+  // Settle a reservation to what the provider reported.
+  async settleSpend(day: string, reserved: number, actual: number, address = "", visitorCeiling = 0): Promise<void> {
     const delta = Math.round(actual - reserved);
     if (!Number.isFinite(delta) || delta === 0) return;
+    const visitor = address && visitorCeiling > 0 ? await this.visitorKey(day, address) : "";
     this.ctx.storage.sql.exec(
       "UPDATE spend SET completion_tokens = MAX(0, completion_tokens + ?) WHERE day = ?",
       delta, day,
+    );
+    if (visitor) this.ctx.storage.sql.exec(
+      "UPDATE visitor_spend SET tokens = MAX(0, tokens + ?) WHERE day = ? AND visitor = ?",
+      delta, day, visitor,
     );
   }
 
