@@ -1,5 +1,6 @@
 import { receiveBrowserMove } from './browser-move.ts';
 import { configScript } from './config.ts';
+import { connectionKey } from './guest-limits.ts';
 import { signedIn, type SignedBindings } from './signed-in.ts';
 import { ORIGIN } from '../../accounts/src/auth.ts';
 import { createCailAuthError, serializeCailAuthError } from '@cuny-ai-lab/cail-identity';
@@ -42,7 +43,7 @@ export async function atWorkerOrigin(request:Request,env:WorkerOriginBindings,le
     if(path==='/auth/start'){
       if(request.method!=='GET')return new Response(null,{status:405,headers:secure});
       phase='login-throttle';
-      const limited=await env.TURN_LIMIT.limit({key:'login:'+request.headers.get('cf-connecting-ip')});if(!limited.success)return new Response('Try signing in again shortly.',{status:429,headers:secure});
+      const limited=await env.TURN_LIMIT.limit({key:'login:'+connectionKey(request.headers.get('cf-connecting-ip'))});if(!limited.success)return new Response('Try signing in again shortly.',{status:429,headers:secure});
       phase='login-proof';
       const verifier=random(),state=random(),challenge=base64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
       phase='login-start';

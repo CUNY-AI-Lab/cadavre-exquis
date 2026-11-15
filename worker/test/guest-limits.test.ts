@@ -6,7 +6,7 @@ import { GUEST_MODELS, guestPolicy, policyFromEnv } from '../src/policy.ts';
 import { prepareChatBody, BadRequest } from '../src/shape.ts';
 import { publicFailure, VISITOR_BUDGET_MESSAGE, BUDGET_MESSAGE } from '../src/failure.ts';
 import { UpstreamError } from '../src/inference.ts';
-import { hourWindow, hourlyTurnsMessage, limitFromEnv, promptEstimate, reservedTokens, spentTokens } from '../src/guest-limits.ts';
+import { connectionKey, hourWindow, hourlyTurnsMessage, limitFromEnv, promptEstimate, reservedTokens, spentTokens } from '../src/guest-limits.ts';
 
 const live = JSON.parse(readFileSync(new URL('./fixtures/cail-models-2026-11-12.json', import.meta.url), 'utf8'));
 const FLASH = 'deepseek-v4.1-flash-1017';
@@ -59,4 +59,22 @@ test('a used-up share tells the guest to sign in or come back tomorrow, with no 
   assert.deepEqual(publicFailure(new UpstreamError(VISITOR_BUDGET_MESSAGE, 429)), { status: 429, message: VISITOR_BUDGET_MESSAGE });
   assert.deepEqual(publicFailure(new UpstreamError(BUDGET_MESSAGE, 429)), { status: 429, message: BUDGET_MESSAGE });
   assert.equal(publicFailure(new UpstreamError('other', 429)).retryAfter, 60);
+});
+
+test('IPv4 counts as itself; IPv6 counts by its /48, so one person cannot rotate addresses for fresh limits', () => {
+  for (const [input, key] of [
+  ['203.0.113.7', '203.0.113.7'],
+  ['2001:db8:abcd:12::1', '2001:db8:abcd::/48'],
+  ['2001:db8:abcd:ffff:1:2:3:4', '2001:db8:abcd::/48'],
+  ['2001:0DB8:ABCD:0012:0000:0000:0000:0001', '2001:db8:abcd::/48'],
+  ['[2001:db8:abcd:12::1]', '2001:db8:abcd::/48'],
+  ['fe80::1%eth0', 'fe80:0:0::/48'],
+  ['::ffff:198.51.100.9', '198.51.100.9'],
+  ['::ffff:c633:6409', '198.51.100.9'],
+  ['2001:db8::', '2001:db8:0::/48'],
+  ['', 'unknown'],
+  ['not:an::ip::', 'not:an::ip::'],
+]) assert.equal(connectionKey(input), key, input);
+  assert.equal(connectionKey('2001:db8:abcd:1::1'), connectionKey('2001:db8:abcd:9999::2'));
+  assert.notEqual(connectionKey('2001:db8:abcd::1'), connectionKey('2001:db8:abce::1'));
 });

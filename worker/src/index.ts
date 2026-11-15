@@ -23,7 +23,7 @@ import { configScript } from "./config.ts";
 import { BUDGET_MESSAGE, VISITOR_BUDGET_MESSAGE, publicFailure } from "./failure.ts";
 import { runOnBinding, runOnGateway, UpstreamError } from "./inference.ts";
 import { guestPolicy } from "./policy.ts";
-import { DEFAULT_HOURLY_TURNS, DEFAULT_VISITOR_DAILY_TOKENS, hourWindow, hourlyTurnsMessage, limitFromEnv, reservedTokens, spentTokens } from "./guest-limits.ts";
+import { connectionKey, DEFAULT_HOURLY_TURNS, DEFAULT_VISITOR_DAILY_TOKENS, hourWindow, hourlyTurnsMessage, limitFromEnv, reservedTokens, spentTokens } from "./guest-limits.ts";
 import { BadRequest, completionEnvelope, prepareChatBody, type ChatRequest } from "./shape.ts";
 import { WALL_LIMITS, type CadavreStore } from "./store.ts";
 import { ensureReady, requestForRoute, RouteHealth, withFallback } from './routes.ts';
@@ -43,7 +43,7 @@ function today(): string {
 }
 
 function visitor(c: { req: { header: (n: string) => string | undefined } }): string {
-  return c.req.header("cf-connecting-ip") || "unknown";
+  return connectionKey(c.req.header("cf-connecting-ip"));
 }
 
 function store(env: Bindings) {
