@@ -5,7 +5,7 @@ import { toCatalog, findRoute, FALLBACK_MODELS } from '../src/catalog.ts';
 import { policyFromEnv } from '../src/policy.ts';
 import { generationBudget } from '../src/game-models.ts';
 const live=JSON.parse(readFileSync(new URL('./fixtures/cail-models-2026-11-12.json',import.meta.url),'utf8'));
-const FLASH='deepseek-v4.1-flash-1017';
+const FLASH='deepseek-v4.1-flash-1214';
 test('the active registry resolves exactly ten selectable models',()=>{
   const catalog=toCatalog(live,FLASH,policyFromEnv('all',true));
   assert.equal(catalog.models.length,10);
