@@ -51,7 +51,7 @@
     // "workers-ai" offers only @cf/ models. A configured secret routes them through CAIL.
     // "all" offers the active text registry through the server-side CAIL_GATEWAY_KEY.
     "CADAVRE_MODEL_POLICY": "all",
-    "CADAVRE_DEFAULT_MODEL": "deepseek-v4.1-flash-1017",
+    "CADAVRE_DEFAULT_MODEL": "deepseek-v4.1-flash-1214",
     // Completion tokens per UTC day before the parlor rests until tomorrow.
     "CADAVRE_DAILY_TOKEN_CEILING": "1500000",
     // Optional: an AI Gateway id on this account, so binding calls are logged there.
