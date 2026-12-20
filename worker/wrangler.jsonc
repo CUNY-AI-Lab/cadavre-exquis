@@ -38,7 +38,7 @@
       "href": "/", "resumePath": "/play/"
     } },
     { "binding": "ADMISSION_RESOLVER", "service": "cail-tools-admission", "entrypoint": "AdmissionResolver" },
-    { "binding": "GATEWAY", "service": "cail-model-api" }
+    { "binding": "GATEWAY", "service": "cail-model-api", "entrypoint": "GatewayInternal" }
   ],
   "vars": {
     "PUBLIC_ORIGIN":"https://cadavre.ailab-452.workers.dev",
