@@ -137,3 +137,28 @@ test('signed-in inference uses the player\'s own allowance even when a server ke
  assert.equal(result.result.choices?.[0]?.message?.content,'silver river');
  assert.ok(!JSON.stringify(result).includes('server-only-fixture'));
 });
+
+test('a refused or failed player route retries once with the fallback key', async()=>{
+ const seen:string[]=[];
+ const gateway={async fetch(_input:unknown,init?:RequestInit){
+  const auth=new Headers(init!.headers).get('authorization')!;
+  seen.push(auth);
+  if(auth==='Bearer user-identity')return Response.json({error:{code:'public_identity_jwt_disabled'}},{status:401});
+  return Response.json({model:FLASH,choices:[{message:{content:'silver river'}}]});
+ }};
+ const result=await signedCompletion(gateway,'user-identity',all,all.models[0],body,new AbortController().signal,'fallback-fixture');
+ assert.equal(result.result.choices?.[0]?.message?.content,'silver river');
+ assert.equal(seen[0],'Bearer user-identity');
+ assert.equal(seen.at(-1),'Bearer fallback-fixture');
+ assert.ok(!JSON.stringify(result).includes('fallback-fixture'));
+});
+
+test('a spent allowance does not fall back to the fallback key', async()=>{
+ const seen:string[]=[];
+ const gateway={async fetch(_input:unknown,init?:RequestInit){
+  seen.push(new Headers(init!.headers).get('authorization')!);
+  return Response.json({error:{code:'quota_exceeded'}},{status:429});
+ }};
+ await assert.rejects(signedCompletion(gateway,'user-identity',all,all.models[0],body,new AbortController().signal,'fallback-fixture'));
+ assert.ok(seen.every(auth=>auth==='Bearer user-identity'));
+});

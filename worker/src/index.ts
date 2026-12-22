@@ -30,7 +30,7 @@ import { ensureReady, requestForRoute, RouteHealth, withFallback } from './route
 export { CadavreStore } from "./store.ts";
 
 // CAIL_GATEWAY_KEY is a secret (wrangler secret put), so it is absent from the generated Env.
-type Bindings = Env & { STORE: DurableObjectNamespace<CadavreStore>; CAIL_GATEWAY_KEY?: string };
+type Bindings = Env & { STORE: DurableObjectNamespace<CadavreStore>; CAIL_GATEWAY_KEY?: string; CAIL_FALLBACK_KEY?: string };
 const app = new Hono<{ Bindings: Bindings }>();
 
 const routeHealth = new RouteHealth();
@@ -55,8 +55,15 @@ async function catalogFor(env: Bindings): Promise<Catalog> {
 }
 
 async function complete(env: Bindings, route: ReturnType<typeof findRoute> & object, request: ChatRequest, signal?: AbortSignal) {
-  if (!env.CAIL_GATEWAY_KEY && route.provider === "workers-ai") return runOnBinding(env.AI, route, request, env.AI_GATEWAY_ID, 45_000, signal);
-  return runOnGateway(env.CAIL_GATEWAY_URL, env.CAIL_GATEWAY_KEY ?? "", route, request, 55_000, signal);
+  try {
+    if (!env.CAIL_GATEWAY_KEY && route.provider === "workers-ai") return await runOnBinding(env.AI, route, request, env.AI_GATEWAY_ID, 45_000, signal);
+    return await runOnGateway(env.CAIL_GATEWAY_URL, env.CAIL_GATEWAY_KEY ?? "", route, request, 55_000, signal);
+  } catch (error) {
+    // Anonymous play keeps its visitor limits and daily ceiling; the temporary
+    // CAIL_FALLBACK_KEY only steps in when the usual route is down or refused.
+    if (!env.CAIL_FALLBACK_KEY || signal?.aborted || !(error instanceof UpstreamError) || !(error.status >= 500 || error.status === 401 || error.status === 403)) throw error;
+    return runOnGateway(env.CAIL_GATEWAY_URL, env.CAIL_FALLBACK_KEY, route, request, 55_000, signal);
+  }
 }
 
 async function meteredCompletion(env: Bindings, route: ReturnType<typeof findRoute> & object, request: ChatRequest, signal?: AbortSignal) {
