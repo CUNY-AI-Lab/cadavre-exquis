@@ -128,9 +128,9 @@ test('signed gateway admission responses remain intact and are not retried', asy
   assert.equal(calls, 1);
 });
 
-test('configured server key replaces inference authorization without changing the user token', async()=>{
+test('signed-in inference uses the player\'s own allowance even when a server key is configured', async()=>{
  const gateway={async fetch(_input:unknown,init?:RequestInit){
-  assert.equal(new Headers(init!.headers).get('authorization'),'Bearer server-only-fixture');
+  assert.equal(new Headers(init!.headers).get('authorization'),'Bearer user-identity');
   return Response.json({model:FLASH,choices:[{message:{content:'silver river'}}]});
  }};
  const result=await signedCompletion(gateway,'user-identity',all,all.models[0],body,new AbortController().signal,'server-only-fixture');
