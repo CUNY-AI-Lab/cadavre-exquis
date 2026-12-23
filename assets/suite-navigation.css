@@ -1,3 +1,4 @@
+@import "./arcade-header.css";
 /* Shared navigation for the arcade and its hosted games. */
 :root{
   --suite-control-height:46px;--suite-control-padding:9px 16px;
@@ -42,3 +43,53 @@
 }
 @media(prefers-reduced-motion:reduce){.suite-control,:is(.suite-nav,.suite-nav-inline) .suite-nav-button{transition:none}}
 @media(forced-colors:active){.suite-control,:is(.suite-nav,.suite-nav-inline) .suite-nav-button{border-color:ButtonText;background:ButtonFace;color:ButtonText}.suite-control:focus-visible,:is(.suite-nav,.suite-nav-inline) .suite-nav-button:focus-visible{outline-color:Highlight;box-shadow:none}}
+
+.suite-nav:has(> [data-arcade-header]) {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  margin: 0;
+  justify-content: flex-end;
+  row-gap: 0;
+}
+.suite-nav > [data-arcade-header] { order: -1; flex: 0 0 100%; }
+
+body[data-surface=shared] #account-work ~ .page { padding-top: 20px; }
+#account-work > :is(.suite-nav-retry, [role=status]) { margin: 8px var(--nav-gutter) 0; }
+
+/* The solo title and menu sit below account notices, even when a save needs a retry. */
+body[data-surface=solo]:has(> #account-work) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 0 0 max(24px, env(safe-area-inset-bottom));
+}
+body[data-surface=solo] #account-work { grid-column: 1 / -1; grid-row: 1; }
+body[data-surface=solo]:has(> #account-work) #brand {
+  grid-column: 1;
+  grid-row: 2;
+  position: static;
+  max-width: calc(100% - 16px);
+  margin: 12px 0 12px max(16px, 3vw);
+}
+body[data-surface=solo]:has(> #account-work) #panel-tab {
+  grid-column: 2;
+  grid-row: 2;
+  position: static;
+  margin: 12px max(16px, 3vw) 12px 0;
+}
+body[data-surface=solo]:has(> #account-work) main {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  width: min(var(--measure), calc(100% - 32px));
+  margin: 24px auto;
+}
+body[data-surface=solo]:has(> #account-work) #hint {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  width: min(var(--measure), calc(100% - 32px));
+}

@@ -68,7 +68,10 @@ test("the hand that pinned a corpse can edit it and ask for a fresh reading, thr
 });
 
 test("the wall has a way back to the arcade, and a re-read can neither hang nor show a status code", () => {
-  assert.match(html, /<nav class="wall-links" aria-label="Leave the wall">.*href="https:\/\/games\.ailab-452\.workers\.dev\/">Games<\/a><\/nav>/);
+  const header = html.match(/<nav[^>]*data-arcade-header[^>]*>([\s\S]*?)<\/nav>/)?.[1] || "";
+  assert.match(header, /<a data-arcade-home[^>]*href="https:\/\/games\.ailab-452\.workers\.dev\/"/);
+  assert.match(header, /<a data-arcade-account[^>]*>CUNY Login<\/a>/);
+  assert.match(html, /<nav class="wall-links" aria-label="Leave the wall"><a[^>]*href="\.\/">Play<\/a><\/nav>/);
   assert.match(html, /signal: AbortSignal\.timeout\(60000\)/);
   assert.match(html, /throw CadavreCore\.modelError\(response\.status, \{ detail \}\);/);
   assert.doesNotMatch(html, /the model answered \$\{response\.status\}/);

@@ -284,8 +284,13 @@
     }
     .wall-links { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
   </style>
+  <link rel="stylesheet" href="assets/arcade-header.css">
 </head>
 <body>
+  <nav aria-label="Inference Arcade" data-arcade-header>
+    <a data-arcade-home aria-label="CUNY AI Lab Games home" href="https://games.ailab-452.workers.dev/"><img src="assets/cail-logo-white.png" alt="CUNY AI Lab" width="1154" height="259"><span>Games</span></a>
+    <a data-arcade-account href="/auth/start?next=%2Fwall">CUNY Login</a>
+  </nav>
   <div class="page">
     <header class="masthead">
       <h1 class="brand">
@@ -296,7 +301,7 @@
     <main class="wall" aria-label="The Wall">
       <div class="wall-head">
         <h2 class="wall-title"><img src="assets/title-wall-1.png" alt="The Wall" width="678" height="168"></h2>
-        <nav class="wall-links" aria-label="Leave the wall"><a class="nav-link" href="./">Play</a><a class="nav-link" href="https://games.ailab-452.workers.dev/">Games</a></nav>
+        <nav class="wall-links" aria-label="Leave the wall"><a class="nav-link" href="./">Play</a></nav>
       </div>
       <p class="wall-note" id="wallNote">Newest first</p>
       <p class="wall-status" id="wallStatus" role="status" aria-live="polite">Loading…</p>
@@ -340,6 +345,13 @@
       ? "/api/cadavre"
       : "https://inference-arcade.com/api/cadavre";
     const CFG = Object.assign({}, window.CORPSE_CONFIG || {});
+    const accountLink = document.querySelector('[data-arcade-account]');
+    if (CFG.authenticated) {
+      accountLink.href = '/my-work/';
+      accountLink.textContent = 'My work';
+    } else {
+      accountLink.href = '/auth/start?next=' + encodeURIComponent(location.pathname + location.search);
+    }
     const WALL_API = (() => {
       const configured = String(CFG.wallEndpoint || "");
       try {
