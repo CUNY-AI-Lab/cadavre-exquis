@@ -26,6 +26,7 @@ import { guestPolicy } from "./policy.ts";
 import { connectionKey, DEFAULT_HOURLY_TURNS, DEFAULT_VISITOR_DAILY_TOKENS, hourWindow, hourlyTurnsMessage, limitFromEnv, reservedTokens, spentTokens } from "./guest-limits.ts";
 import { BadRequest, completionEnvelope, prepareChatBody, type ChatRequest } from "./shape.ts";
 import { WALL_LIMITS, type CadavreStore } from "./store.ts";
+import { payForCall } from './player-allowance.ts';
 import { ensureReady, requestForRoute, RouteHealth, withFallback } from './routes.ts';
 
 export { CadavreStore } from "./store.ts";
@@ -57,15 +58,11 @@ async function catalogFor(env: Bindings): Promise<Catalog> {
 }
 
 async function complete(env: Bindings, route: ReturnType<typeof findRoute> & object, request: ChatRequest, signal?: AbortSignal) {
-  try {
-    if (!env.CAIL_GATEWAY_KEY && route.provider === "workers-ai") return await runOnBinding(env.AI, route, request, env.AI_GATEWAY_ID, 45_000, signal);
-    return await runOnGateway(env.CAIL_GATEWAY_URL, env.CAIL_GATEWAY_KEY ?? "", route, request, 55_000, signal);
-  } catch (error) {
-    // Anonymous play keeps its visitor limits and daily ceiling; the temporary
-    // CAIL_FALLBACK_KEY only steps in when the usual route is down or refused.
-    if (!env.CAIL_FALLBACK_KEY || signal?.aborted || !(error instanceof UpstreamError) || !(error.status >= 500 || error.status === 401 || error.status === 403)) throw error;
-    return runOnGateway(env.CAIL_GATEWAY_URL, env.CAIL_FALLBACK_KEY, route, request, 55_000, signal);
-  }
+  // Guests only: signed-in play goes through signed-in.ts and the player's own allowance.
+  // Guests keep their visitor limits and daily ceiling whichever key pays.
+  const withKey = (key: string) => runOnGateway(env.CAIL_GATEWAY_URL, key, route, request, 55_000, signal);
+  const withoutKey = () => route.provider === "workers-ai" ? runOnBinding(env.AI, route, request, env.AI_GATEWAY_ID, 45_000, signal) : withKey("");
+  return payForCall({ guest: env.CAIL_GATEWAY_KEY || withoutKey, fallback: env.CAIL_FALLBACK_KEY }, withKey, signal);
 }
 
 async function meteredCompletion(env: Bindings, route: ReturnType<typeof findRoute> & object, request: ChatRequest, address: string, signal?: AbortSignal) {

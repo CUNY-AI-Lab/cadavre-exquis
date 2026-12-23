@@ -1,6 +1,7 @@
 /* Two ways to run a route. @cf/ models run on the Worker's AI binding, billed
  * to the lab account with no key at all. Anything else goes to the CAIL Gateway
  * with an app-class key held as a Worker secret. Both return the same shape. */
+import { UNUSABLE } from "./player-allowance.ts";
 import type { Route } from "./catalog.ts";
 import { USER_AGENT } from "./catalog.ts";
 import { pickContent, pickUsage, type ChatRequest, type Usage } from "./shape.ts";
@@ -9,9 +10,11 @@ export type Completion = { content: string; usage: Usage; finishReason: string }
 
 export class UpstreamError extends Error {
   status: number;
-  constructor(message: string, status = 502) {
+  code: string;
+  constructor(message: string, status = 502, code = "") {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -30,7 +33,7 @@ export async function runOnBinding(ai: Ai, route: Route, request: ChatRequest, g
   }
   const choices = ((result ?? {}) as { choices?: Array<{ finish_reason?: string }> }).choices;
   const content = pickContent(result);
-  if (!content) throw new UpstreamError("The model returned no visible text. Try another model.", 502);
+  if (!content) throw new UpstreamError("The model returned no visible text. Try another model.", 502, UNUSABLE);
   return {
     content,
     usage: pickUsage(result),
@@ -61,7 +64,8 @@ export async function runOnGateway(
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
     });
   } catch (err) {
-    throw new UpstreamError(`CAIL Gateway unreachable: ${(err as Error).message}`, 502);
+    // A timed-out call may already have been charged, so it is kept apart from an outage.
+    throw new UpstreamError(`CAIL Gateway unreachable: ${(err as Error).message}`, (err as Error).name === "TimeoutError" ? 504 : 502);
   }
   const text = await res.text();
   let data: unknown = null;
@@ -71,12 +75,13 @@ export async function runOnGateway(
     /* non-JSON error page */
   }
   if (!res.ok) {
-    const detail = (data as { error?: { message?: string } } | null)?.error?.message ?? text.slice(0, 200);
-    throw new UpstreamError(`CAIL Gateway returned ${res.status}: ${detail}`, res.status >= 500 ? 502 : res.status);
+    const refusal = (data as { error?: { message?: string; code?: unknown } } | null)?.error;
+    const detail = refusal?.message ?? text.slice(0, 200);
+    throw new UpstreamError(`CAIL Gateway returned ${res.status}: ${detail}`, res.status >= 500 && res.status !== 504 ? 502 : res.status, typeof refusal?.code === "string" ? refusal.code : "");
   }
   const choices = ((data ?? {}) as { choices?: Array<{ finish_reason?: string }> }).choices;
-  if (!choices?.length) throw new UpstreamError("CAIL Gateway answered without choices", 502);
+  if (!choices?.length) throw new UpstreamError("CAIL Gateway answered without choices", 502, UNUSABLE);
   const content = pickContent(data);
-  if (!content) throw new UpstreamError("The model returned no visible text. Try another model.", 502);
+  if (!content) throw new UpstreamError("The model returned no visible text. Try another model.", 502, UNUSABLE);
   return { content, usage: pickUsage(data), finishReason: choices[0]?.finish_reason ?? "stop" };
 }

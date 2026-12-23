@@ -153,6 +153,8 @@ test("a failed model call is asked again only when it likely never reached a mod
   assert.equal(plan(0, {}, 1).retry, false, "one automatic retry at most");
   for (const [status, options, kind] of [
     [0, { timedOut: true }, "timeout"], [504, {}, "timeout"], [408, {}, "timeout"], [429, {}, "limit"], [429, { detail: "the parlor has spent today's budget; play resumes tomorrow" }, "budget"],
+    [429, { detail: "The lab's budget for guest play is used up for now. Sign in with CUNY Login to use your own CAIL allowance." }, "guest"],
+    [429, { detail: "Your CAIL allowance is used up, or the lab has reached its shared limit." }, "allowance"],
     [401, {}, "signin"], [403, {}, "signin"], [400, {}, "refused"], [404, {}, "refused"], [413, {}, "refused"],
   ]) {
     const p = plan(status, options);

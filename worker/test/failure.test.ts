@@ -26,6 +26,14 @@ test("limits say whether waiting helps", () => {
   assert.doesNotMatch(busy.message, /quota|key/);
 });
 
+test("a spent guest budget says to sign in, without upstream detail", () => {
+  const spent = publicFailure(new UpstreamError("CAIL Gateway returned 429: internal detail", 429, "quota_exceeded"));
+  assert.equal(spent.status, 429);
+  assert.equal(spent.retryAfter, undefined);
+  assert.match(spent.message, /guest play.*Sign in/);
+  assert.doesNotMatch(spent.message, /internal detail|Gateway/);
+});
+
 test("timeouts, retired models and refused turns keep statuses the page can act on", () => {
   assert.equal(publicFailure(new UpstreamError("The model took too long to answer.", 504)).status, 504);
   assert.equal(publicFailure(new UpstreamError("This model is not in the game catalog.", 404)).status, 404);

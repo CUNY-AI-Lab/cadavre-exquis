@@ -2,6 +2,7 @@
  * gateway bodies, binding errors) is logged here and never sent to the page;
  * the page gets a status it can act on and a line a player can read. */
 import { UpstreamError } from "./inference.ts";
+import { limitNotice, ModelCallError } from "./player-allowance.ts";
 
 export const BUDGET_MESSAGE = "the parlor has spent today's budget; play resumes tomorrow";
 export const VISITOR_BUDGET_MESSAGE = "this table has used today's share of the parlor; sign in with CUNY Login to keep playing, or come back tomorrow";
@@ -13,6 +14,10 @@ export function publicFailure(error: unknown): PublicFailure {
   if (status === 429) {
     // Our own daily ceiling is final for the day; any other limit clears in about a minute.
     if (error instanceof UpstreamError && (error.message === BUDGET_MESSAGE || error.message === VISITOR_BUDGET_MESSAGE)) return { status, message: error.message };
+    // Every caller of this function is a guest: signed-in turns are answered in signed-in.ts.
+    if (error instanceof UpstreamError && error.code === "quota_exceeded") {
+      return { status, message: limitNotice(new ModelCallError(status, error.code), false)!.message };
+    }
     return { status, message: "too many requests; the table needs a minute", retryAfter: 60 };
   }
   if (status === 504) return { status, message: "the model took too long to answer" };

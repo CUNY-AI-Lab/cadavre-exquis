@@ -153,6 +153,16 @@ test('a refused or failed player route retries once with the fallback key', asyn
  assert.ok(!JSON.stringify(result).includes('fallback-fixture'));
 });
 
+test('empty replies were already charged, so the fallback key does not pay again', async()=>{
+ const seen:string[]=[];
+ const gateway={async fetch(_input:unknown,init?:RequestInit){
+  seen.push(new Headers(init!.headers).get('authorization')!);
+  return Response.json({model:FLASH,choices:[{message:{content:' '}}]});
+ }};
+ await assert.rejects(signedCompletion(gateway,'user-identity',all,all.models[0],body,new AbortController().signal,'fallback-fixture'));
+ assert.ok(seen.every(auth=>auth==='Bearer user-identity'));
+});
+
 test('a spent allowance does not fall back to the fallback key', async()=>{
  const seen:string[]=[];
  const gateway={async fetch(_input:unknown,init?:RequestInit){

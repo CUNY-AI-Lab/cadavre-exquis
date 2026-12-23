@@ -6,6 +6,7 @@ import type { ChatRequest } from './shape.ts';
 import { policyFromEnv } from './policy.ts';
 import { GatewayFailure, signedCompletion } from './signed-inference.ts';
 import { UpstreamError } from './inference.ts';
+import { limitResponse, readRefusal } from './player-allowance.ts';
 export type AccountClient = {register():Promise<{registered:boolean;id:string;version:number}>;fetch(request:Request):Promise<Response>;beginModel(jwt:string):Promise<{generation:number}>;modelCompleted(jwt:string,model:string,entryId:string|null,generation:number):Promise<{recorded:boolean}>};
 export type SignedBindings = Env & AuthBindings & {WORK_ACCOUNTS:AccountClient;CAIL_GATEWAY_KEY?:string;CAIL_FALLBACK_KEY?:string};
 const noStore={'cache-control':'no-store','x-content-type-options':'nosniff'};
@@ -76,7 +77,7 @@ export async function signedIn(request:Request,env:SignedBindings,legacy:(reques
   }catch(error){
     if(error instanceof AuthFailure)return error.response;
     if(error instanceof InputError)return Response.json({error:{code:'invalid_request',message:error.message}},{status:400,headers:noStore});
-    if(error instanceof GatewayFailure)return error.response;
+    if(error instanceof GatewayFailure)return (error.status===429&&limitResponse(await readRefusal(error.response),true))||error.response;
     if(error instanceof UpstreamError)return Response.json({error:{message:error.message}},{status:error.status,headers:noStore});
     return Response.json({error:{code:'service_unavailable',message:'Cadavre is temporarily unavailable. Try again.'}},{status:503,headers:noStore});
   }

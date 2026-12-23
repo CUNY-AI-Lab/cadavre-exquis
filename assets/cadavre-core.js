@@ -295,7 +295,7 @@ Write one paragraph of 2–4 concrete sentences. Quote specific words and descri
     const kind = cancelled ? "cancelled"
       : timedOut ? "timeout"
       : code === 0 ? "network"
-      : code === 429 ? (/budget/i.test(detail) ? "budget" : "limit")
+      : code === 429 ? (/guest play|share of the parlor/i.test(detail) ? "guest" : /allowance/i.test(detail) ? "allowance" : /budget/i.test(detail) ? "budget" : "limit")
       : code === 401 || code === 403 ? "signin"
       // The Worker answers 504 after it has already waited on a model, so the
       // turn may have been paid for: it is a timeout, never an automatic retry.
@@ -315,6 +315,8 @@ Write one paragraph of 2–4 concrete sentences. Quote specific words and descri
     timeout: "Model timed out. Your words are kept",
     limit: "Too many turns. Try again in a minute",
     budget: "Daily limit reached. Try again tomorrow",
+    guest: "Guest limit reached. Sign in to use your own CAIL allowance",
+    allowance: "CAIL allowance used up, or the lab reached its limit. Try again later",
     signin: "Sign in to CUNY again, then retry",
     refused: "This turn could not be sent",
   };
@@ -327,7 +329,7 @@ Write one paragraph of 2–4 concrete sentences. Quote specific words and descri
       retry,
       delayMs: retry ? 1500 : 0,
       // nothing to ask again today, or nothing a second ask would change
-      canRetryByHand: kind !== "budget",
+      canRetryByHand: !["budget", "guest", "allowance"].includes(kind),
       message: FAILURE_MESSAGES[kind],
     };
   }
