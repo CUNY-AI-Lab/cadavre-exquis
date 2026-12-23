@@ -128,7 +128,9 @@ app.post("/api/cadavre/ready", async (c) => {
     return c.json({ ready: true, model: verdict.route.id, provider: verdict.route.provider, cached: verdict.result.cached, failover: verdict.failover }, 200, noStore);
   } catch (err) {
     console.error("ready failed", model, err instanceof Error ? err.message : "unknown");
-    return c.json({ ready: false, model, error: publicFailure(err).message }, 503, noStore);
+    // A spent limit is not an outage: say so, or the page keeps asking for a model it cannot have.
+    const failure = publicFailure(err);
+    return c.json({ ready: false, model, error: failure.message }, failure.status === 429 ? 429 : 503, noStore);
   }
 });
 

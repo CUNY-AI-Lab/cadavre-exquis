@@ -1291,7 +1291,10 @@ Return only ${capPhrase()}. Use plain text without a label, explanation, alterna
             cache: "no-store",
             signal: ctrl.signal,
           });
-          if (!response.ok) throw new Error("readiness returned " + response.status);
+          if (!response.ok) {
+            const detail = String((await response.json().catch(() => null))?.error || "");
+            throw Core.modelError(response.status, { detail });
+          }
           const data = await response.json();
           if (CFG.model !== requestedModel) return null;
           if (!data.ready || !data.model) throw new Error("no model route is ready");
@@ -1299,9 +1302,16 @@ Return only ${capPhrase()}. Use plain text without a label, explanation, alterna
             data,
             data.failover ? "Using backup model" : "Ready"
           );
-        } catch {
+        } catch (error) {
           if (CFG.model !== requestedModel) return null;
           modelReadyFor = "";
+          // A spent limit will not clear by asking again, so say which one it is and stop.
+          const plan = Core.failurePlan(error, Core.MAX_AUTO_RETRIES);
+          if (!plan.canRetryByHand) {
+            setModelReadiness(plan.message, false);
+            el("startBtn").textContent = "Begin";
+            return null;
+          }
           modelReadyAttempt++;
           // Each check can cost a metered probe, so the page stops asking after five and
           // lets the table ask again by hand.

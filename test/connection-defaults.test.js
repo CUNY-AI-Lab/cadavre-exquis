@@ -5,7 +5,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const Core = require("../assets/cadavre-core.js");
 
-function pageConnection(file, href, supplied) {
+function pageConnection(file, href, supplied, refusal) {
   const html = fs.readFileSync(path.join(__dirname, "..", file), "utf8");
   const solo = file.startsWith("ui/");
   const start = html.indexOf("const LOCAL_PAGE =");
@@ -14,24 +14,26 @@ function pageConnection(file, href, supplied) {
   const loadEnd = html.indexOf(solo ? 'modelRouteEl.addEventListener("change"' : 'el("modelRoute").addEventListener("change"', loadStart);
   const warmStart = html.indexOf("async function warmSelectedModel(");
   const warmEnd = html.indexOf(solo ? "function renderModelOptions(" : "function showRoute(", warmStart);
-  const calls = { disconnected: 0, ready: 0, requests: [], labels: [], redirects: [] };
+  const calls = { disconnected: 0, ready: 0, requests: [], labels: [], redirects: [], notices: [], retries: 0 };
   const location = new URL(href);
   location.replace = url => calls.redirects.push(url);
   const context = vm.createContext({
     location,
     window: { CORPSE_CONFIG: supplied },
-    CadavreCore: Core,
+    CadavreCore: Core, ...(solo ? {} : { Core }),
+    el: () => ({ dataset: {} }),
     URL, URLSearchParams, AbortController,
     localStorage: { removeItem() {} },
-    setTimeout: () => 1, clearTimeout() {},
+    setTimeout: (_run, ms) => { if (ms < 32000) calls.retries++; return 1; }, clearTimeout() {},
     requireConnection: () => { calls.disconnected++; return null; },
     acceptReadyModel: (data) => { calls.ready++; return data || { ready: true }; },
     setSingleModelOption: (label) => calls.labels.push(label),
-    setModelReadiness() {}, askForCues() {}, note() {},
+    setModelReadiness: message => calls.notices.push(message), askForCues() {}, note: message => calls.notices.push(message),
     modelRouteEl: { setAttribute() {} }, modelStatusEl: {}, entry: {},
     modelReadyFor: "", modelReadyPromise: null, modelReadyAttempt: 0, modelReadyRetry: null,
     fetch: async (url, options) => {
       calls.requests.push(url);
+      if (refusal) return { ok: false, status: refusal.status, json: async () => ({ ready: false, error: refusal.error }) };
       return { ok: true, json: async () => ({ ready: true, model: JSON.parse(options.body).model }) };
     },
   });
@@ -155,3 +157,16 @@ test("index.html: Play solo opens hosted defaults or preserves explicit local pa
   const remote = pageConnection("index.html", "https://inference-arcade.com/cadavre/");
   assert.equal(remote.soloHref("/play/"), "/play/", "preserve the server's hosted route");
 });
+
+for (const file of ["index.html", "ui/corpse.html"]) {
+  const supplied = { endpoint: "/api/cadavre/chat", model: "m", modelsEndpoint: "/api/cadavre/models", readyEndpoint: "/api/cadavre/ready" };
+  test(`${file}: a spent guest budget is named once, and an outage is asked again`, async () => {
+    const spent = pageConnection(file, "https://cadavre.example/", supplied, { status: 429, error: "The lab's budget for guest play is used up for now." });
+    await spent.warm();
+    assert.match(spent.calls.notices.at(-1), /Sign in to use your own CAIL allowance/);
+    assert.equal(spent.calls.retries, 0);
+    const down = pageConnection(file, "https://cadavre.example/", supplied, { status: 503, error: "the other hand is unavailable" });
+    await down.warm();
+    assert.equal(down.calls.retries, 1);
+  });
+}
