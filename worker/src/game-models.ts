@@ -2,11 +2,11 @@
 // Availability still requires an active entry with the same provider.
 export const GAME_MODELS: ReadonlyArray<{id:string;label:string;group:string;provider:string;binding:string;structuredOutput:boolean}> = [
   {
-    "id": "deepseek-v4.1-flash-1017",
+    "id": "deepseek-v4.1-flash-1214",
     "label": "DeepSeek V4.1 Flash",
     "group": "CAIL Featured",
     "provider": "workers-ai",
-    "binding": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+    "binding": "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
     "structuredOutput": false
   },
   {
@@ -82,16 +82,18 @@ export const GAME_MODELS: ReadonlyArray<{id:string;label:string;group:string;pro
     "structuredOutput": false
   }
 ];
-export const DEFAULT_GAME_MODEL = 'deepseek-v4.1-flash-1017';
+export const DEFAULT_GAME_MODEL = 'deepseek-v4.1-flash-1214';
 const ALIASES: Record<string,string> = {
   "deepseek-v4-pro": "deepseek-v4-pro-0813",
   "deepseek/deepseek-v4-pro": "deepseek-v4-pro-0813",
   "deepseek/deepseek-v4-pro-0813": "deepseek-v4-pro-0813",
-  "deepseek-v4-flash": "deepseek-v4.1-flash-1017",
-  "deepseek-v4-flash-0731": "deepseek-v4.1-flash-1017",
-  "@cf/deepseek-ai/deepseek-v4-flash-0731": "deepseek-v4.1-flash-1017",
-  "deepseek/deepseek-v4-flash-0731": "deepseek-v4.1-flash-1017",
-  "deepseek-v4.1-flash": "deepseek-v4.1-flash-1017",
+  "deepseek-v4-flash": "deepseek-v4.1-flash-1214",
+  "deepseek-v4-flash-0731": "deepseek-v4.1-flash-1214",
+  "@cf/deepseek-ai/deepseek-v4-flash-0731": "deepseek-v4.1-flash-1214",
+  "deepseek/deepseek-v4-flash-0731": "deepseek-v4.1-flash-1214",
+  "deepseek-v4.1-flash": "deepseek-v4.1-flash-1214",
+  "deepseek-v4.1-flash-1017": "deepseek-v4.1-flash-1214",
+  "@cf/deepseek-ai/deepseek-v4.1-flash-1017": "deepseek-v4.1-flash-1214",
   "kimi-k2.6": "kimi-k2.5",
   "@cf/moonshotai/kimi-k2.6": "kimi-k2.5",
   "moonshotai/kimi-k2.5": "kimi-k2.5",

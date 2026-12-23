@@ -24,7 +24,7 @@ export const USER_AGENT = "cail-cadavre/0.1 (+https://github.com/milwrite/cadavr
 // Other aliases need the authenticated gateway; never guess their binding namespace.
 const BINDING_MODELS = [
   ...GAME_MODELS.filter(m => m.provider === "workers-ai").map(m => m.binding),
-  "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+  "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
   "@cf/deepseek-ai/deepseek-v4-pro-0813",
   "@cf/qwen/qwen3.8-27b",
   "@cf/zai-org/glm-5.2",
@@ -61,7 +61,7 @@ export function toCatalog(models: GatewayModel[], defaultModel: string, policy: 
     seen.add(id);
     routes.push({
       id,
-      label: (featured?.label || m.name || routeLabel(id)) + (id === "deepseek-v4.1-flash-1017" ? " (recommended)" : ""),
+      label: (featured?.label || m.name || routeLabel(id)) + (id === "deepseek-v4.1-flash-1214" ? " (recommended)" : ""),
       provider: m.provider || "cloudflare-ai-gateway",
       model,
       available: true,

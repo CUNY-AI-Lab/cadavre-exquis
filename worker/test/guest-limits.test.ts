@@ -9,7 +9,7 @@ import { UpstreamError } from '../src/inference.ts';
 import { connectionKey, hourWindow, hourlyTurnsMessage, limitFromEnv, promptEstimate, reservedTokens, spentTokens } from '../src/guest-limits.ts';
 
 const live = JSON.parse(readFileSync(new URL('./fixtures/cail-models-2026-11-12.json', import.meta.url), 'utf8'));
-const FLASH = 'deepseek-v4.1-flash-1017';
+const FLASH = 'deepseek-v4.1-flash-1214';
 
 test('guests get exactly Gemma 4 26B, DeepSeek V4.1 Flash and GPT OSS 120B, with or without the key', () => {
   for (const key of [true, false]) {

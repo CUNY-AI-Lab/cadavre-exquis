@@ -7,7 +7,7 @@ import { FAILED_TTL_MS, ensureReady, requestForRoute, RouteHealth, withFallback 
 import { signedCompletion, GatewayFailure } from '../src/signed-inference.ts';
 import type { ChatRequest } from '../src/shape.ts';
 
-const FLASH = 'deepseek-v4.1-flash-1017';
+const FLASH = 'deepseek-v4.1-flash-1214';
 const QWEN = 'qwen3.8-27b';
 const LLAMA = 'llama-3.1-8b-instruct-fp8';
 const MINIMAX = 'minimax-m2.5';
@@ -128,12 +128,37 @@ test('signed gateway admission responses remain intact and are not retried', asy
   assert.equal(calls, 1);
 });
 
-test('configured server key replaces inference authorization without changing the user token', async()=>{
+test('signed-in inference uses the player\'s own allowance even when a server key is configured', async()=>{
  const gateway={async fetch(_input:unknown,init?:RequestInit){
-  assert.equal(new Headers(init!.headers).get('authorization'),'Bearer server-only-fixture');
+  assert.equal(new Headers(init!.headers).get('authorization'),'Bearer user-identity');
   return Response.json({model:FLASH,choices:[{message:{content:'silver river'}}]});
  }};
  const result=await signedCompletion(gateway,'user-identity',all,all.models[0],body,new AbortController().signal,'server-only-fixture');
  assert.equal(result.result.choices?.[0]?.message?.content,'silver river');
  assert.ok(!JSON.stringify(result).includes('server-only-fixture'));
+});
+
+test('a refused or failed player route retries once with the fallback key', async()=>{
+ const seen:string[]=[];
+ const gateway={async fetch(_input:unknown,init?:RequestInit){
+  const auth=new Headers(init!.headers).get('authorization')!;
+  seen.push(auth);
+  if(auth==='Bearer user-identity')return Response.json({error:{code:'public_identity_jwt_disabled'}},{status:401});
+  return Response.json({model:FLASH,choices:[{message:{content:'silver river'}}]});
+ }};
+ const result=await signedCompletion(gateway,'user-identity',all,all.models[0],body,new AbortController().signal,'fallback-fixture');
+ assert.equal(result.result.choices?.[0]?.message?.content,'silver river');
+ assert.equal(seen[0],'Bearer user-identity');
+ assert.equal(seen.at(-1),'Bearer fallback-fixture');
+ assert.ok(!JSON.stringify(result).includes('fallback-fixture'));
+});
+
+test('a spent allowance does not fall back to the fallback key', async()=>{
+ const seen:string[]=[];
+ const gateway={async fetch(_input:unknown,init?:RequestInit){
+  seen.push(new Headers(init!.headers).get('authorization')!);
+  return Response.json({error:{code:'quota_exceeded'}},{status:429});
+ }};
+ await assert.rejects(signedCompletion(gateway,'user-identity',all,all.models[0],body,new AbortController().signal,'fallback-fixture'));
+ assert.ok(seen.every(auth=>auth==='Bearer user-identity'));
 });
