@@ -31,10 +31,25 @@ test('a guest draws on the guest key', async () => {
   assert.deepEqual(g.charged, ['guest']);
 });
 
-test('a spent allowance is never paid by another key', async () => {
+test("a signed-in player's spent allowance is never paid by another key", async () => {
   const g = gateway({ player: 429 }, 'quota_exceeded');
   await assert.rejects(ask(g, everyone), { status: 429, code: 'quota_exceeded' });
   assert.deepEqual(g.charged, ['player']);
+});
+
+test('the fallback key pays once for a guest when the guest budget is spent', async () => {
+  const g = gateway({ guest: 429 }, 'quota_exceeded');
+  await ask(g, { ...everyone, player: null });
+  assert.deepEqual(g.charged, ['guest', 'fallback']);
+  const bare = gateway({ guest: 429 }, 'quota_exceeded');
+  await assert.rejects(ask(bare, { guest: 'guest' }), { status: 429, code: 'quota_exceeded' });
+  assert.deepEqual(bare.charged, ['guest']);
+});
+
+test('a busy model is not paid past for a guest', async () => {
+  const g = gateway({ guest: 429 }, 'upstream_rate_limited');
+  await assert.rejects(ask(g, { ...everyone, player: null }), { status: 429, code: 'upstream_rate_limited' });
+  assert.deepEqual(g.charged, ['guest']);
 });
 
 test('the fallback key pays once when the route is down or refused, and the guest key never does', async () => {

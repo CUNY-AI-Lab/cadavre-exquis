@@ -4,9 +4,11 @@
 // 1. A signed-in player's call draws on that player's own CAIL allowance.
 // 2. A guest's call draws on the lab's key, within the game's own guest limits.
 //    A game without guest play turns guests away before it gets here.
-// 3. The temporary CAIL_FALLBACK_KEY pays only when that route is down or refused.
-//    It never pays for a spent allowance (429), nor after a timeout (504) or an
-//    unusable reply, because those calls may already have been charged.
+// 3. The temporary CAIL_FALLBACK_KEY pays when that route is down or refused, and for a
+//    guest once the lab's guest budget is spent (429 quota_exceeded). Whoever owns that
+//    key pays for that guest play. It never pays for a signed-in player's spent allowance,
+//    nor after a timeout (504) or an unusable reply, because those calls may already have
+//    been charged.
 
 const CHAT_URL = 'https://tools.ailab.gc.cuny.edu/v1/chat/completions';
 const DOWN = [401, 403, 500, 502, 503];
@@ -36,6 +38,12 @@ export class ModelCallError extends Error {
   }
 }
 
+/** True when the lab's guest budget is spent: the one limit the fallback key pays past. */
+export function guestBudgetSpent(error: unknown): boolean {
+  const { status, code } = (error ?? {}) as { status?: unknown; code?: unknown };
+  return status === 429 && code === 'quota_exceeded';
+}
+
 /** Judges any error that carries the status and code of a failed model call. */
 export function routeIsDown(error: unknown): boolean {
   const { status, code } = (error ?? {}) as { status?: unknown; code?: unknown };
@@ -49,11 +57,13 @@ export async function payForCall<T>(
 ): Promise<T> {
   // A signed-in player is never moved onto the guest key, even with an empty credential.
   const usual = payers.player ?? payers.guest;
+  const guest = payers.player === null || payers.player === undefined;
   try {
     if (!usual) throw new ModelCallError(503, 'not_configured');
     return await (typeof usual === 'string' ? call(usual) : usual());
   } catch (error) {
-    if (!payers.fallback || signal?.aborted || !routeIsDown(error)) throw error;
+    const covered = routeIsDown(error) || (guest && guestBudgetSpent(error));
+    if (!payers.fallback || signal?.aborted || !covered) throw error;
     return call(payers.fallback);
   }
 }
