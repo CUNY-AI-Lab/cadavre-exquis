@@ -13,7 +13,7 @@
     "deploy": "npm run check && npm test && wrangler deploy --var RELEASE:$(git rev-parse --short HEAD)"
   },
   "dependencies": {
-    "hono": "4.13.5",
+    "hono": "4.13.26",
     "@cuny-ai-lab/cail-identity": "5.2.5"
   },
   "devDependencies": {
